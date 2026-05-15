@@ -1,0 +1,28 @@
+# ===============================================================
+# Alpaca Trader — Requirements
+# Version: 1.1.0
+# Date: 2026-05-09
+# Author: Kenneth
+#
+# Install all dependencies:
+#   pip install -r requirements.txt
+#
+# Modules:
+#   alpaca-trade-api  — Alpaca Markets REST API (order execution)
+#   schwab-py         — Charles Schwab API client (market data / SIP bars)
+#   httpx             — HTTP client used internally by schwab-py
+#   pandas            — Bar data manipulation and indicators
+#   numpy             — Numerical operations (EMA, RSI)
+#   cryptography      — Fernet encryption for settings.enc
+#   reportlab         — PDF documentation generation
+#
+# Python version: 3.10 or higher required (schwab-py minimum)
+# ===============================================================
+
+alpaca-trade-api
+schwab-py>=1.3.0
+httpx>=0.27.0
+pandas>=2.0.0
+numpy>=1.24.0
+cryptography>=41.0.0
+reportlab>=4.0.0

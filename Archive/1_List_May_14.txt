@@ -1,0 +1,244 @@
+Fix Realized math — replace balance-derived calculation with orders-table FIFO
+Today's trade outcomes — BKU, SOUN: TP / stop / expire / manual close
+Trade log summary — get_summary() output
+Trailing stop design — ATR vs % vs chandelier, with backtest plan
+Watchlist trim — drop BKU and FLY (the $40+ slow ones)
+Updated todo list — reflect today's actual outcomes
+==========================================================
+  STRATEGY TRADER — PROMOTION PLAN  (updated 14 May 2026)
+==========================================================
+
+  PHASE 1 — SHAKE-OUT WEEK    : May 13–16  (this week, 4 days)
+  PHASE 2 — CONTROL PHASE     : May 19–30  (2 weeks)
+  PHASE 3 — LIVE PROMOTION    : June 2     (Monday after control phase)
+
+  NOTE: PDT rule retires June 4, 2026. Control phase ends the day
+        before; live promotion is the first trading day under the
+        new FINRA intraday margin framework.
+
+==========================================================
+  PHASE 1 — SHAKE-OUT (May 13-16) — exit criteria
+==========================================================
+
+  □ No critical defects (system runs unattended without crashing)
+  □ Technical review passes
+  □ Buy/sell trades placed end-to-end (Alpaca brackets + email + log)
+  □ Alpaca-side controls workable (PDT, exposure cap, bracket SL/TP)
+  □ Internal controls workable (dashboard, activity log, email
+    routing, q/unwind commands)
+
+  P&L is NOT a shake-out gate. The goal is operational soundness.
+
+==========================================================
+  PHASE 2 — CONTROL PHASE (May 19-30) — exit criteria
+==========================================================
+
+  □ No critical defects, no major regressions
+  □ Profit margin >= 10% across the 2-week window
+  □ Process flow clean (daily checklist runs without intervention)
+  □ Technical review passes
+
+  Original 4 metrics (win rate >40%, R:R >1.5:1, drawdown <5%,
+  return >0%) tracked through control phase but only the 10%
+  profit margin is the hard gate. The other 4 inform whether to
+  go live, hold longer, or adjust strategy parameters.
+
+==========================================================
+
+
+COMPLETED — SHAKE-OUT (through today, 14 May 12:53 PM CT)
+
+— foundation —
+Built AWS Secrets Manager — Alpaca paper keys stored securely
+Built Lambda strategy-trader-alpaca-proxy — pulls live data from Alpaca
+Wired Lambda into dashboard — equity/positions live from Alpaca when stale
+Fixed equity card — red when below $1,000
+Fixed activity log timestamps — UTC parsing
+Fixed Alpaca_Trader.py — market closed sleeps until next open
+Fixed Ctrl+C — no longer unwinds positions
+Added unwind command — requires typing YES to confirm
+Switched paper account — old account hit PDT threshold, new account $25k+
+Created Yahoo temp email: texasken-AlpacaTrade@yahoo.com
+First v2.7.0 trade placed and confirmed — BKU BUY 4 @ $46.16
+
+— today (May 14) —
+Diagnosed midpoint-trail bug — root cause of paper week 1 zero winners
+Disabled trail logic entirely (v2.11.3, fixed-stop bracket only)
+Expanded watchlist 3 → 9 symbols (GRRR/BKU/FLY/POET/SBLK/SAN/PMT/AM/SOUN)
+Vetted symbol list for price/earnings/structural issues (excluded ZIM/GOSS/TMC)
+Ran 6-seed synthetic backtest — 71% WR / 1.98:1 RR / +11.32% / 6/6 profitable
+Rebuilt dashboard for honest live metrics ($1k working balance card)
+Patched deploy.py v1.1.0 — extension-based routing (.html versioned, .json MD5-only)
+Added `data` and `all` deploy subcommands — single-shot deploys with one CF invalidation
+Trader v2.11.3 deployed, running 12:09 PM, STARTUP email confirmed
+Dashboard showing $1,000 working balance, 0% exposure, 9 symbols scanning HOLD
+
+
+⏳ SHAKE-OUT — REMAINING (THU MAY 14 - FRI MAY 16)
+
+— today after close, optional —
+Deploy dashboard v1.9.2 (cosmetic — fixes "v1.8.0" subtitle text)
+Find/fix phantom data.json rewriter (needs Lambda+EventBridge IAM perms)
+   - Workaround: trader writes every 30s, out-paces phantom
+   - Add IAM permissions to Sentinel_Deployer_M16 OR investigate via console
+
+— tomorrow (Fri May 16) —
+Watch for first BUY signal — verify bracket children at exact entry×0.98 (SL)
+   and entry×1.04 (TP) in Alpaca UI
+Confirm no "Trail:" log lines appear (trail disabled correctly)
+Update dashboard banner: "PAPER WEEK 2" → "SHAKEOUT" (cosmetic)
+
+— Fri May 16 EOD review —
+Run python -c "from trade_logger import get_summary; print(get_summary())"
+Confirm all SHAKE-OUT exit criteria met (binary checklist)
+Track 4 P&L metrics as informational baseline (not gates)
+If shake-out PASS → enter Control Phase Monday May 19
+If shake-out FAIL → identify defects, push Control Phase by 1 week
+
+
+⏳ CONTROL PHASE PREP (weekend May 17-18)
+
+Document defects from shake-out; decide which to fix before control
+Lock the code — no non-critical changes during control phase
+Backup trades.db at start of control phase (trades_control_phase_start.db)
+Set calendar reminders: 9 AM checklist, 12 PM mid-day, 4 PM EOD
+Decide control-phase position sizing — stay at $200/trade or raise
+
+
+⏳ CONTROL PHASE — MAY 19-30 (2 weeks)
+
+Daily checklist every market-open morning
+Mid-week informal review (Wed May 21, Wed May 28) — observation only
+Friday EOD log: defects, manual interventions, anomalies
+Track 10% profit margin (hard gate) + 4 informational metrics
+NO code changes except critical-defect hotfixes
+
+
+⏳ POST-CONTROL — MAY 31-JUN 1 (go-live prep weekend)
+
+Run get_summary() — confirm profit margin >= 10%
+Review 4 informational metrics for go/no-go context
+Technical review of all 6 modules
+Update all changelog entries
+Schwab contingency checklist update
+Revert SIMULATED_EQUITY override — restore get_equity() to real
+Confirm POSITION_SIZE_PCT = 0.20 and calc_notional uses equity*PCT
+Confirm live API base_url and live keys ready (not paper)
+Confirm $1,000 (or chosen live capital) funded and settled at Alpaca
+Run manage_config.py validate + test before go-live
+
+
+⏳ GO-LIVE — MON JUN 2
+
+First trading day under post-PDT FINRA intraday margin framework
+First-week monitoring: every trade reviewed manually within 1 hour of fill
+
+
+==========================================================
+  SCHWAB PARALLEL TRACK  (NEW — added 14 May)
+==========================================================
+
+CONTEXT:
+- Schwab account exists with margin, small balance
+- Schwab funding trigger: SBLK climbing toward $28 (currently $26.68)
+- Goal: run same algo on Alpaca paper AND Schwab live in parallel
+  to measure execution-quality delta in real dollars
+
+DECISION POINT — pick path during weekend May 17-18:
+
+PATH A — SEQUENTIAL (lower risk, my recommendation)
+  - May 14 - Jun 2: Alpaca paper validation only
+  - Jun 2: go live on Alpaca only
+  - Jun: build schwab_orders.py in evenings/weekends
+  - Jul: test schwab_orders.py against Schwab sandbox
+  - Mid-Jul: bring Schwab live alongside Alpaca
+  Pros: one variable at a time, can't double-fail
+  Cons: lose 4-6 weeks of execution comparison data
+
+PATH B — PARALLEL (your original idea)
+  - May 14 - May 30: Alpaca paper validation only (no Schwab code)
+  - May 31 - Jun 1: build schwab_orders.py (rushed)
+  - Jun 2: Alpaca live + Schwab live simultaneously
+  Pros: execution-quality data starts day 1 of live
+  Cons: untested broker code, real money, no sandbox burn-in
+
+PATH C — SCHWAB-ONLY (revised — leverages existing account)
+  - May 14 - May 30: Alpaca paper validation continues
+  - Jun: schwab_orders.py development on Schwab paper sandbox
+  - Funding waits for SBLK $28 trigger (could be days, could be weeks)
+  - When funded AND code ready: skip Alpaca live entirely,
+    go straight to Schwab live
+  Pros: one broker only at live, no abstraction layer needed
+  Cons: more code before first dollar of live trading
+
+
+⏳ SCHWAB PREP — REGARDLESS OF PATH
+
+Confirm Schwab account has trade-scope OAuth (current token is data-only)
+   - schwab-py supports both; trade scope requires re-auth
+   - Check current token: python schwab_data.py --print-scope (script TBD)
+Document Schwab order API differences vs Alpaca
+   - Bracket order syntax
+   - Time-in-force values (DAY/GTC available?)
+   - Fractional share support (likely yes, but bracket compatibility?)
+   - Symbol format (any prefix/suffix conventions?)
+Test order placement on Schwab paper sandbox before any live capital
+Run with MAX_POSITION_SIZE = 1 share for first week on Schwab live
+Add KILL_SWITCH env variable that disables Schwab order placement
+
+
+⏳ FUNDING DECISION — TWO SEPARATE GATES
+
+Gate 1 — CASH-READY (mechanical)
+   - SBLK climbing toward $28 (trigger: personal heuristic)
+   - ACH transfer initiated to Schwab
+   - $X funded and settled (decide amount before transfer)
+   - Confirm settled, no holds
+
+Gate 2 — DEPLOY-LIVE (algo performance)
+   - May 30 control-phase profit margin >= 10%
+   - 4 informational metrics support go-live
+   - Code review of schwab_orders.py (if Path B/C)
+   - Both gates must pass independently
+   - SBLK at $28 alone is NOT permission to deploy
+
+
+==========================================================
+  PARKED — REVISIT POST-LIVE
+==========================================================
+
+DISCUSS — Over-cap exposure handling: currently only blocks new BUYs,
+   doesn't reduce existing positions. Decisions needed re: auto-close,
+   tolerance band, frequency.
+Run trader in AWS cloud — pros/cons/cost analysis
+Screener import (screener_import.py) — Finviz CSV → filter → backtest
+Weekly review (weekly_review.py) — Friday pipeline
+Full-stack strategy variant V4 — unvalidated
+Differentiate Ctrl+C from `q` — Ctrl+C as emergency unwind, `q` as
+   graceful stop, `unwind` as deliberate flatten
+Consider dedicated Strategy Trader email account (Gmail/Outlook) for
+   unified infrastructure identity (AWS billing, Alpaca, Schwab, etc.)
+WealthCouncil website redesign
+
+
+📋 DAILY CHECKLIST (every morning before 9 AM)
+
+python manage_config.py validate
+Check Schwab token age — if >5 days warning re-auth immediately
+python manage_config.py test
+Confirm base_url = paper-api.alpaca.markets (until Jun 2)
+python Alpaca_Trader.py
+Confirm STARTUP email received by 9:25 AM in "Trader" folder
+Confirm banner reads correct mode (paper/live)
+
+
+📋 EOD CHECKLIST (every market-close evening)
+
+Trader stopped cleanly (q if positions held overnight, unwind if flattening)
+SHUTDOWN email received in "Trader" folder
+Review activity log on dashboard for the day's signals + fills
+Note any anomalies in daily log (separate file)
+Confirm trades.db has today's entries
+Friday only: run get_summary() and record metrics
+
+==========================================================

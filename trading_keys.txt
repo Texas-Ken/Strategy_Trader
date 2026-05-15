@@ -1,0 +1,3 @@
+TRADING_CONFIG_KEY = 244KhDMLd-I2AMq4qguu-kAxa0X2wbsmVYa-tjR28vU=
+AT&T Secure Mail Key (TexasKen_M16_Trading) = nwarlzancalcycbk
+AT&T Secure Mail Key (Sentinel) = xngatthunycrdwxh

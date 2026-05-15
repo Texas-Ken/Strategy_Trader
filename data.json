@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-05-14T16:30:00Z",
+  "version": "2.11.3",
+  "account": {
+    "equity": 988.07,
+    "buying_power": 988.07,
+    "opening_equity": 988.07,
+    "realized_pl_today": 0.00,
+    "unrealized_pl_today": 0.00,
+    "risk_budget": 1000.00,
+    "exposure_pct": 0.0,
+    "exposure_cap": 40.0
+  },
+  "positions": [],
+  "signals": {
+    "GRRR": {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "BKU":  {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "FLY":  {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "POET": {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "SBLK": {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "SAN":  {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "PMT":  {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "AM":   {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0},
+    "SOUN": {"signal": "HOLD", "ema_fast": null, "ema_slow": null, "rsi": null, "position": 0}
+  },
+  "activity_log": [],
+  "paper_metrics": {
+    "n_trades": 0
+  },
+  "market_open": true,
+  "risk_budget_active": true
+}

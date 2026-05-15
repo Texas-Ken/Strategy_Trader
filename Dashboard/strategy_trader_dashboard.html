@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!--
+===============================================================
+File:    strategy_trader_dashboard.html
+Version: 1.9.12
+Date:    2026-05-15
+Author:  Ken + Grok
+Description:
+    Live trading dashboard for Strategy Trader.
+    Updated with 5-card parallel layout for account statistics.
+===============================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Trader — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Variables ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+:root {
+  --bg: #0A0A0C; --surface: #111114; --surf2: #18181C;
+  --border: #242428; --text: #E8E8EC; --muted: #6B6B7A;
+  --accent: #39E5A0; --red: #F05252;
+}
+body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+
+/* ── 5-Card Parallel Layout ─────────────────────────────────────── */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    min-height: 118px;
+}
+.calculations-card {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 14px;
+}
+.stat-value { font-size: 22px; font-weight: 600; margin: 8px 0 6px; }
+.stat-sub { font-size: 12px; color: var(--muted); }
+
+/* Mobile fallback */
+@media (max-width: 1100px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .stats-row { grid-template-columns: 1fr; } }
+
+/* Original header and other styles */
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 0.5px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <strong>Strategy Trader</strong>
+        <div style="font-size:12px;color:#888">Live Dashboard • v1.9.12</div>
+    </div>
+</div>
+
+<!-- 5-Card Parallel Layout -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-label">Working Balance</div>
+        <div class="stat-value" id="workingBalance">$1,001.50</div>
+        <div class="stat-sub">Budget + Realized + Unrealized</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Buying Power</div>
+        <div class="stat-value" id="buyingPower">$1,001.50</div>
+        <div class="stat-sub">Working Balance − Deployed</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Open P&L</div>
+        <div class="stat-value" id="openPnL">$0.00</div>
+        <div class="stat-sub">Unrealized today</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Exposure</div>
+        <div class="stat-value" id="exposure">0.0%</div>
+        <div class="stat-sub">of Working Balance (cap 40%)</div>
+    </div>
+    <div class="stat-card calculations-card">
+        <div class="stat-label">Calculations</div>
+        <div>WB = Budget + Realized + Unrealized</div>
+        <div>BP = WB − Deployed</div>
+        <div>Exposure = Deployed / WB</div>
+    </div>
+</div>
+
+<!-- === YOUR ORIGINAL DASHBOARD CONTENT (Potential Trades, Signals, Activity Log, Feed, etc.) === -->
+<!-- Paste the rest of your existing HTML and <script> here if needed -->
+
+<script>
+// Your full original JavaScript code goes here (unchanged)
+</script>
+</body>
+</html>

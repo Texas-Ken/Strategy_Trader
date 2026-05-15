@@ -1,0 +1,36 @@
+{
+  "_comment": "QQQ Strategy configuration — isolated from Strategy Trader",
+  "version": "1.0.0",
+
+  "backtest": {
+    "start_date":     "2025-05-11",
+    "end_date":       "2026-05-11",
+    "starting_equity": 1000.00,
+    "commission_pct":  0.0,
+    "slippage_pct":    0.001
+  },
+
+  "instruments": {
+    "signal_ticker":  "^NDX",
+    "long_ticker":    "TQQQ",
+    "short_ticker":   "SQQQ"
+  },
+
+  "strategy": {
+    "ema_fast":        50,
+    "ema_slow":        250,
+    "roc_period":      10,
+    "roc_overbought":  15.0,
+    "roc_oversold":   -15.0,
+    "mixed_long_pct":  0.30,
+    "trim_long_pct":   0.30,
+    "trim_short_pct":  0.30
+  },
+
+  "output": {
+    "results_dir":    "QQQ_results",
+    "trades_csv":     "QQQ_results/QQQ_trades.csv",
+    "equity_csv":     "QQQ_results/QQQ_equity.csv",
+    "report_pdf":     "QQQ_results/QQQ_backtest_report.pdf"
+  }
+}

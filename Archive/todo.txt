@@ -1,0 +1,172 @@
+===============================================================
+Trader — TODO List
+Created: 2026-05-09
+===============================================================
+
+SYSTEM-WIDE
+-----------
+[ ] Decide on and apply a system name to replace "Copilot Trade" everywhere
+[ ] Confirm all author lines read "Kenneth" before go-live Friday
+[ ] Review and update all Changelog entries before Friday evaluation
+[ ] Evaluate go/no-go on Friday May 16th using trade_logger get_summary()
+[ ] Check pass/fail thresholds: win rate >40%, R:R >1.5:1, drawdown <5%, return >0%
+
+Alpaca_Trader.py
+----------------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Update Description when strategy parameters change
+[ ] Update Changelog on every version bump
+[ ] Replace "SPY/QQQ Paper Trader" references in startup log with "Alpaca Trader"
+[ ] Document submit_bracket_order edge cases — zero notional, API retry behaviour
+[ ] Document why RSI_OVERSOLD=30 and RSI_OVERBOUGHT=70 were chosen
+[ ] Document calc_notional rounding behaviour
+[ ] Document get_bars empty DataFrame handling
+
+backtest.py
+-----------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Update Description when symbols or strategy parameters change
+[ ] Update Changelog on every version bump
+[ ] Document rebalance rule logic and why REBALANCE_QTY=800
+[ ] Document why BACKTEST_START is hardcoded vs rolling
+[ ] Document run_backtest return dict fields
+
+config_loader.py
+----------------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Document RedactingFilter pass 1 / pass 2 logic in plain English
+[ ] Document REQUIRED_SCHEMA — what happens if a key is missing at runtime
+[ ] Document _env_or precedence rules
+[ ] Document validate_settings failure behaviour
+
+email_alerter.py
+----------------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Replace "Copilot Trade" in HTML email footer with new system name
+[ ] Document MAX_RETRIES=2 rationale
+[ ] Document why auth errors skip retry
+[ ] Document format_email expected event dict keys per alert type
+
+trade_logger.py
+---------------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Document TRADING_LOG_DIR override behaviour
+[ ] Document get_summary division-by-zero guard on avg_risk
+[ ] Document get_recent_signals default limit of 20
+
+manage_config.py
+----------------
+[ ] Update author from "Kenneth + Copilot" to "Kenneth"
+[ ] Update cmd_test steps if new config sections are added
+[ ] Document cmd_buy whole-number qty restriction and why fractional is excluded
+
+===============================================================
+
+BEFORE 9:00 AM
+--------------
+[ ] 1. Check Schwab token age
+        python manage_config.py validate
+        Look for: "Schwab token age: X days"
+        If > 5 days warning → re-auth NOW before market open
+
+[ ] 2. Validate config
+        python manage_config.py validate
+        Must show: all green, no errors
+
+[ ] 3. Test connections
+        python manage_config.py test
+        Confirms: Schwab data feed OK, Alpaca paper API OK
+
+[ ] 4. Confirm paper mode
+        settings.json → base_url = 
+        https://paper-api.alpaca.markets
+        (DO NOT use live URL yet)
+
+[ ] 5. Start trader
+        python Alpaca_Trader.py
+        Watch for STARTUP email in inbox
+
+AT 9:25 AM
+----------
+[ ] 6. Confirm startup email received
+[ ] 7. Watch first scan logs at 9:30 AM open
+
+DURING THE DAY
+--------------
+[ ] 8. Monitor logs for BUY/SELL signals
+[ ] 9. Check email alerts firing correctly
+[ ] 10. Note any errors for evening review
+
+END OF DAY
+----------
+[ ] 11. Run summary
+        python -c "from trade_logger import 
+        get_summary; print(get_summary())"
+[ ] 12. Log results vs thresholds
+
+SCHWAB CONTINGENCY
+------------------
+IF Schwab token expired or auth fails:
+  [ ] A. Stop Alpaca_Trader.py (Ctrl+C)
+         → unwind_all_positions() fires automatically
+  [ ] B. Delete token file:
+         del schwab_token.json (Windows)
+  [ ] C. Run python Alpaca_Trader.py again
+         → browser opens for Schwab re-auth
+  [ ] D. Log into Schwab, authorise the app
+  [ ] E. New token saved automatically
+  [ ] F. Trader resumes — plan for Saturday morning re-auths weekly
+
+IF Schwab data returns empty bars:
+  [ ] A. Check schwab_data.py logs for HTTP errors
+  [ ] B. Verify market is open (check holiday calendar)
+  [ ] C. Restart trader — empty bars are handled 
+         gracefully (symbol skipped, not crashed)
+
+IF Alpaca paper API rejects orders:
+  [ ] A. Check buying power in Alpaca dashboard
+  [ ] B. Verify base_url is paper, not live
+  [ ] C. Check for bracket order errors in logs
+
+
+
+
+FRIDAY MAY 16 — EVALUATION DAY
+===============================================================
+
+Step 1 — Run evaluation
+    python -c "from trade_logger import get_summary; print(get_summary())"
+
+Step 2 — Paste output + backtest_trades.csv + backtest_signals.csv into Trader project
+
+Step 3 — Review thresholds
+    Win rate      : >40% go  |  <35% pause
+    Implied R:R   : >1.5:1   |  <1.2:1 pause
+    Max drawdown  : <5% go   |  >8% pause
+    Total return  : >0% go   |  negative pause
+
+Step 4 — If go-live
+    [ ] Change base_url to https://api.alpaca.markets in settings.json
+    [ ] Confirm live API keys are in place
+    [ ] Confirm $5,000 buying power is settled
+    [ ] Run: python manage_config.py validate
+    [ ] Run: python manage_config.py test
+    [ ] Start: python Alpaca_Trader.py
+    [ ] Confirm startup email received
+
+===============================================================
+
+
+The three things you'll need to do before 8:30 AM:
+
+Set USE_SCHWAB = False — already set, nothing to change
+Run python manage_config.py validate — confirms settings.json is good
+Run python Alpaca_Trader.py — starts the session
+
+The WealthCouncil website redesign we started — that's the one open item. Want to tackle that now while usage resets, or pick it up in the next conversation? It's self-contained and doesn't depend on anything else from today.
+
+
+
+Follow ups ...  Can trader be run in Cloud /// I have AWS what would be the cost, pros and cons 
+
+

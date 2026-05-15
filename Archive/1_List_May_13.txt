@@ -1,0 +1,216 @@
+
+==========================================================
+  STRATEGY TRADER — PROMOTION PLAN
+==========================================================
+
+  PHASE 1 — SHAKE-OUT WEEK    : May 13–16  (this week, 4 days)
+  PHASE 2 — CONTROL PHASE     : May 19–30  (2 weeks)
+  PHASE 3 — LIVE PROMOTION    : June 2     (Monday after control phase)
+
+  NOTE: PDT rule retires June 4, 2026 — control phase ends the day
+        before, live promotion is the first trading day under the
+        new FINRA intraday margin framework.
+
+==========================================================
+  PHASE 1 — SHAKE-OUT (May 13-16) — exit criteria
+==========================================================
+
+  □ No critical defects (system runs unattended without crashing)
+  □ Technical review passes
+  □ Buy/sell trades placed end-to-end (Alpaca brackets + email + log)
+  □ Alpaca-side controls workable (PDT, exposure cap, bracket SL/TP)
+  □ Internal controls workable (sweetstrategytrader.com dashboard,
+    activity log, email routing, q/unwind commands)
+
+  P&L is NOT a shake-out gate. The goal is operational soundness.
+
+==========================================================
+  PHASE 2 — CONTROL PHASE (May 19-30) — exit criteria
+==========================================================
+
+  □ Minimal issues — no critical defects, no major regressions
+  □ Profit margin >= 10% across the 2-week window
+  □ Process flow clean (daily checklist runs without intervention)
+  □ Technical review passes
+
+  Original 4 metrics (win rate >40%, R:R >1.5:1, drawdown <5%,
+  return >0%) are TRACKED through control phase but only the 10%
+  profit margin is the hard gate. The other 4 inform whether to
+  go live, hold longer, or adjust strategy parameters.
+
+==========================================================
+
+
+COMPLETED — SHAKE-OUT FOUNDATION
+
+Fixed index.html JSON crash — res.text() + JSON.parse() (v2.5.1)
+Fixed dashboard stale banner text
+Fixed activity log label — scan time vs fill time
+Built AWS Secrets Manager — Alpaca paper keys stored securely
+Built Lambda strategy-trader-alpaca-proxy — pulls live data from Alpaca
+Wired Lambda into dashboard — equity/positions live from Alpaca when stale
+Fixed equity card — red when below $1,000, shows Opening/Trades/Open pos breakdown
+Fixed activity log timestamps — UTC parsing
+Fixed Alpaca_Trader.py — market closed sleeps until next open
+Fixed Ctrl+C — no longer unwinds positions
+Added unwind command — requires typing YES to confirm
+Identified root cause of crashes — 401 on /v2/clock, shorting not enabled, old $100k account keys
+Switched paper account — old account hit PDT 4-trade-in-5-days threshold, new account $25k+
+Alpaca_Trader v2.7.0 — Simulated Account Mode (SIMULATED_EQUITY = $1000)
+Alpaca_Trader v2.6.0 → 2.7.0 — calc_notional reverted to equity*POSITION_SIZE_PCT
+Per-symbol status log includes current price ($XX.XX from latest bar close)
+Aligned all 4 version references (module header, pre-import print, VERSION constant, banner)
+Created Yahoo temp email address: texasken-AlpacaTrade@yahoo.com
+First v2.7.0 trade placed and confirmed — BKU BUY 4 @ $46.16, bracket math validated
+
+
+⏳ SHAKE-OUT — TODAY AFTER CLOSE (May 13)
+
+EMAIL ROUTING — set up Yahoo filters (do BEFORE updating settings.json):
+   - Filter 1 (MUST be first): If To contains texasken-AlpacaTrade@yahoo.com
+     AND Subject starts with [Trade] → Move to "Trader Trades" folder
+   - Filter 2 (must be second): If To contains texasken-AlpacaTrade@yahoo.com
+     → Move to "Trader" folder (catches [Info]/[Error]/anything not [Trade])
+   - Filter order matters — Yahoo stops at first match; specific rule must come first
+   - Test by sending a manual email to texasken-AlpacaTrade@yahoo.com and confirm routing
+Update settings.json — change to_addr from kensweetman@bellsouth.net to texasken-AlpacaTrade@yahoo.com
+   - python manage_config.py encrypt
+   - python manage_config.py validate
+Add rejection logging to trade_logger.py — same table, add `status` and `failure_reason` columns
+   - Update log_order() to accept status (default 'filled') and failure_reason
+   - Update get_summary() to filter WHERE status='filled' for averages, report rejection count separately
+   - In Alpaca_Trader.py submit_bracket_order except APIError block, call log_order(..., status='rejected', failure_reason=str(exc))
+   - Schema migration: archive trades.db (rename to trades_pre_v280.db)
+   - Bump Alpaca_Trader.py to v2.8.0 with changelog
+Archive contaminated trades.db — currently mixing PDT-rejected $20k + v2.6.0 $1k + v2.7.0 $200 orders
+Review today's signal frequency vs the 2-position exposure cap
+
+
+⏳ SHAKE-OUT — THU MAY 14 (before 9 AM)
+
+Verify settings.json keys match $1,000 account — python manage_config.py validate
+Deploy new Alpaca_Trader.py to production folder
+Fix market_is_open() — wrap in try/except so 401 doesn't crash loop
+Disable SELL short orders — only allow BUY long until shorting enabled
+Update config_loader.py — fetch Alpaca keys from Secrets Manager, remove from settings.json
+Confirm STARTUP email lands in "Trader" folder (not main inbox)
+
+
+⏳ SHAKE-OUT — THU MAY 14 DASHBOARD
+
+Activity log timestamps 1 hour off — verify with live trader
+GRRR stale EMA — verify bars updating during market hours
+Save updated strategy_trader_dashboard.html to Dashboard folder locally
+q doesn't interrupt sleep — fix so it exits immediately
+Dashboard market_open — use client-side clock not stale data.json
+index.html — 7 changes:
+   - Status pill red when equity below $1,000
+   - Show PAPER · CLOSED when market closed
+   - Rename "Returns", show backtest + paper side by side
+   - Update phase rail — add Shake-out (May 13-16) and Control (May 19-30) dates
+   - Tick feed — update sample data and label
+   - Timeline — fix Daily Review entry
+   - Ongoing section — equity + open P&L live from Lambda
+
+
+⏳ SHAKE-OUT — FRI MAY 16 EOD REVIEW
+
+Run python -c "from trade_logger import get_summary; print(get_summary())"
+Confirm all SHAKE-OUT exit criteria met:
+   - No critical defects (zero crashes during market hours all week)
+   - Technical review passes (code review of v2.7.0+v2.8.0 changes)
+   - Buy/sell trades placed (any number > 0 is OK — shake-out is binary)
+   - Alpaca controls workable (PDT/exposure/bracket all behave as documented)
+   - Internal controls workable (dashboard live, emails routed, q/unwind work)
+Track 4 P&L metrics as informational baseline (not gates):
+   - Win rate, R:R, max drawdown, total return
+If shake-out PASS → enter Control Phase Monday May 19
+If shake-out FAIL → identify defects, push Control Phase by 1 week
+
+
+⏳ CONTROL PHASE PREP (weekend May 17-18)
+
+Document defects found in shake-out; decide which to fix before control
+Lock the code — no non-critical changes during control phase
+Backup trades.db at start of control phase (trades_control_phase_start.db)
+Set calendar reminder: daily checklist 9 AM, mid-day check 12 PM, EOD review 4 PM
+Decide control-phase position sizing — stay at $200/trade, or raise toward live target?
+
+
+⏳ CONTROL PHASE — MAY 19-30 (2 weeks)
+
+Daily checklist runs each market-open morning (see DAILY CHECKLIST below)
+Mid-week informal review (Wed May 21, Wed May 28) — no decisions, just observation
+Friday EOD log: defects, manual interventions, anomalies
+Track 10% profit margin as the hard gate; track 4 informational metrics
+NO code changes during control phase except critical-defect hotfixes
+   - Critical defect = system can't run unattended OR risks capital integrity
+   - Everything else gets logged as "fix during go-live prep"
+
+
+⏳ POST-CONTROL — MAY 31-JUN 1 (go-live prep weekend)
+
+Run python -c "from trade_logger import get_summary; print(get_summary())"
+   - Confirm profit margin >= 10%
+   - Review 4 informational metrics for go/no-go context
+Technical review of Alpaca_Trader.py, trade_logger.py, email_alerter.py,
+   schwab_data.py, config_loader.py, manage_config.py
+Replace "Copilot Trade" / "Kenneth + Copilot" with "Kenneth" across all 6 modules
+Update all Changelog entries
+Update email_alerter.py HTML footer
+Schwab contingency checklist — update: Ctrl+C no longer unwinds, use unwind command
+Revert SIMULATED_EQUITY override — restore get_equity() to `return float(api.get_account().equity)`
+Confirm POSITION_SIZE_PCT = 0.20 and calc_notional() uses equity*POSITION_SIZE_PCT
+Confirm live API base_url and live keys ready (not paper)
+Confirm $1,000 (or chosen live capital) funded and settled at Alpaca
+Run manage_config.py validate + test before go-live
+
+
+⏳ GO-LIVE — MON JUN 2
+
+First trading day under post-PDT FINRA intraday margin framework
+   - PDT auto-removed June 4 per Alpaca's published timeline
+   - No code changes needed for the framework change (paper system
+     already runs without PDT awareness in v2.7.0)
+First-week monitoring: every trade reviewed manually within 1 hour of fill
+
+
+⏳ FUTURE
+
+DISCUSS — Over-cap exposure handling: when total deployed exceeds
+   MAX_TOTAL_EXPOSURE_PCT (currently only blocks new BUYs, doesn't
+   reduce existing positions). Decisions needed:
+   - Auto-close positions to bring exposure under cap, or alert only?
+   - If auto-close: which position to close first (newest/oldest/worst/best)?
+   - Tolerance band (only act when over by >X%)?
+   - Frequency of check (every loop, startup, threshold-triggered)?
+   - Manual `unwind` vs targeted `close SYMBOL` command?
+Run trader in AWS cloud — pros/cons/cost analysis
+Screener import (screener_import.py) — Finviz CSV → filter → backtest
+Weekly review (weekly_review.py) — Friday pipeline
+Full-stack strategy variant V4 — unvalidated
+SBLK — 0% win rate, consider removing from live watchlist
+WealthCouncil website redesign
+Differentiate Ctrl+C from `q` — Ctrl+C as emergency unwind, `q` as graceful stop, `unwind` as deliberate flatten
+Consider dedicated Strategy Trader email account (Gmail/Outlook) for unified infrastructure identity (AWS billing, Alpaca, Schwab, domain renewals, alerts)
+
+
+📋 DAILY CHECKLIST (every morning before 9 AM, shake-out AND control)
+
+python manage_config.py validate
+Check Schwab token age — if >5 days warning re-auth immediately
+python manage_config.py test
+Confirm base_url = paper-api.alpaca.markets
+python Alpaca_Trader.py
+Confirm STARTUP email received by 9:25 AM — should land in "Trader" folder
+Confirm banner reads "SIMULATED ACCOUNT MODE: equity overridden to $1,000" (until go-live)
+
+
+📋 EOD CHECKLIST (every market-close evening, shake-out AND control)
+
+Trader stopped cleanly (q if positions held overnight, unwind if flattening)
+SHUTDOWN email received in "Trader" folder
+Review activity log on dashboard for the day's signals + fills
+Note any anomalies in daily log (separate file, append-only)
+Confirm trades.db has today's entries
+Friday only: run get_summary() and record metrics

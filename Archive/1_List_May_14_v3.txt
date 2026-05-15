@@ -1,0 +1,410 @@
+==========================================================
+  STRATEGY TRADER — TODO LIST
+  Updated: 14 May 2026, late evening (post v2.11.7a bundle)
+==========================================================
+
+UPDATE PROTOCOL: this list is rewritten after every completed task.
+Crashes cost us context — the list is the source of truth.
+
+==========================================================
+  PROMOTION PLAN  (unchanged from prior rev)
+==========================================================
+
+  PHASE 1 — SHAKE-OUT          : May 13 - May 18  (extended, +1 weekend)
+  PHASE 2 — CONTROL PHASE      : May 19 - May 30  (2 weeks, unchanged)
+  PHASE 3 — LIVE PROMOTION     : June 2           (unchanged)
+
+  NOTE: 2-3 weeks of slack available. PDT retires June 4.
+
+==========================================================
+  WORK BUCKETS — new framing (14 May evening)
+==========================================================
+
+CRITICAL DEFECTS (must ship before Mon May 19 Control Phase start):
+  Engine correctness + dashboard/controls correctness.
+  Operator must be able to TRUST what the dashboard shows.
+
+DECISIONS WITH TARGET DATES (deliberate, not rushed):
+  Strategy refinements. System works without them — they're upgrades.
+
+COSMETIC (parked, not blocking):
+  Banner text, subtitle versions, label tweaks.
+
+==========================================================
+  COMPLETED — TONIGHT (Thu May 14)
+==========================================================
+
+✅ v2.11.6 bundle (May 14 evening):
+   close_position → trade_logger gap fixed (new log_close)
+   q-interrupts-sleep bug (post-scan sleep, 1-sec polled)
+   Long-only enforcement (close_long_position helper)
+   check_for_unexpected_shorts tripwire monitor
+   Deployed, restarted, confirmed running.
+
+✅ v2.11.6a HOTFIX:
+   Market-closed branch also polled-sleep.
+   q+Enter now responds within 1 second in both branches.
+
+✅ v2.11.6b SYMBOL LIST FIX:
+   Stale 10-symbol list in deployed Alpaca_Trader.py replaced
+   with actual 9-symbol watchlist (GRRR/BKU/FLY/POET/SBLK/SAN/
+   PMT/AM/SOUN). Confirmed running.
+   Lesson logged: /mnt/project/ is no longer a trusted source —
+   deployed file in Strategy_Trader folder is the true latest.
+
+✅ v2.11.7 + v2.11.7a SHAKE-OUT BUNDLE PART 2 (May 14 late eve):
+   EOD LIFECYCLE:
+     T-10min EOD lockout flag blocks new BUYs
+     eod_flatten() at T-10min: cancel_all_orders + close_position
+     post_close_audit() 60s after market close, exits trader
+     New CLOSED_FLATTEN / CLOSED_AUDIT reason tags
+   SOD LIFECYCLE:
+     sod_reconcile() at startup before alert_startup
+     Force-closes any leftover state, alerts on anomaly
+   ACTIVITY LOG STATUS:
+     trade_logger orders table gained status + order_id columns
+     Auto-migration in init_db (preserves existing rows)
+     New get_pending_orders + update_order_status helpers
+     reconcile_pending_orders() polls Alpaca once per loop
+     Status values: SUBMITTED → FILLED/PARTIAL/CANCELLED/
+                                REJECTED/EXPIRED
+     Signal rows get outcome status: HOLD/ENTERED/EXITED/
+                                     BLOCKED_LOCKOUT/BLOCKED_CAP/
+                                     SKIPPED_FLAT/SKIPPED_ALREADY_LONG
+   DASHBOARD PAYLOAD:
+     data.json gains activity_log[] (last 50, merged tables)
+     data.json gains eod_state {lockout, flatten_done, audit_done}
+     data.json gains module_versions {5 modules}
+   MODULE VERSION TRACKING (v2.11.7a addition):
+     Every module exposes __version__ constant
+     Trader imports all 5 and logs them in startup banner
+     Caught by Ken's review — I had bumped Alpaca_Trader and
+     trade_logger but had no mechanism to surface stale modules
+     in the operator log. Fixed structurally for next time.
+
+   Files shipped: Alpaca_Trader v2.11.7a, trade_logger v1.2.0,
+                  config_loader v1.4.0, email_alerter v1.0.0,
+                  schwab_data v1.0.0.
+   READY TO DEPLOY Friday morning. All 5 files together.
+
+==========================================================
+  CRITICAL — FRIDAY MORNING (May 15, before market open)
+==========================================================
+
+□ Back up trades.db → trades_pre_v2.11.7.db (in case migration sneezes)
+□ Copy all 5 module files from outputs/ to Strategy_Trader folder
+□ python manage_config.py validate (confirm clean config load)
+□ python Alpaca_Trader.py (start)
+□ Confirm startup banner shows ALL FIVE module versions:
+    Alpaca_Trader.py   : v2.11.7a
+    config_loader.py   : v1.4.0
+    email_alerter.py   : v1.0.0
+    trade_logger.py    : v1.2.0
+    schwab_data.py     : v1.0.0
+□ Confirm SOD RECONCILE runs (expected: "clean start — no leftover")
+□ Confirm STARTUP email by 9:25 AM
+□ Confirm "Symbols : [9-symbol list]" line is correct
+
+==========================================================
+  CRITICAL — FRIDAY MID-DAY (May 15, live market observation)
+==========================================================
+
+□ Observe v2.11.7a in live market
+□ Watch for first BUY signal:
+   - submit_bracket_order logs SUBMITTED + order_id
+   - One loop later: reconcile resolves to FILLED
+   - Activity log shows the SUBMITTED → FILLED transition
+   - Bracket children at exact entry×0.98 (SL) / entry×1.04 (TP)
+□ Confirm no "Trail:" log lines appear
+□ Bracket TIF observation:
+   - Note Alpaca UI "Expires At" timestamp on bracket children
+   - Today's data showed children expire at 03:00:00 PM (timezone
+     unclear — confirm whether ET, PT, or UTC display)
+
+==========================================================
+  CRITICAL — FRIDAY 3:50 PM ET (first EOD lifecycle test)
+==========================================================
+
+□ At 3:50 PM ET (or T-10min on half-day), watch for:
+   "[time] EOD trigger reached (secs_to_close=600). Running flatten."
+□ Confirm EOD FLATTEN log block:
+   - "cancel_all_orders → N order(s)"
+   - For each position: "closed long Nx SYMBOL"
+   - "EOD FLATTEN: complete — N cancelled, M closed."
+□ Wait for market close + 60s grace
+□ Confirm POST-CLOSE AUDIT block:
+   - HAPPY PATH: "clean — no positions, no open orders" → exit
+   - ANOMALY PATH: lists what found, force-closes, emails alert
+□ Confirm trader exits cleanly (SHUTDOWN email arrives)
+□ Confirm get_summary() ran in log before exit
+
+==========================================================
+  CRITICAL — WEEKEND BUILD WINDOW (Sat May 16 - Sun May 17)
+==========================================================
+
+Market closed = uninterrupted build time.
+Ship final v2.11.7b or v2.11.8 by Sunday night for Mon open test.
+
+PRIORITY 1 — watchlist.json migration (carried from prior rev):
+  □ Move SYMBOLS out of code into watchlist.json
+     Format: {"active": [...], "excluded": [{symbol, reason, date}], "notes"}
+     Loaded at trader startup (Option A — deterministic per run)
+     Failure mode: trader crashes at startup if file missing/malformed
+  □ Add cmd_watchlist to manage_config.py for pre-flight verification
+  □ Add watchlist.json to config_loader REQUIRED_SCHEMA validation
+  □ Use the new mechanism to do the BKU/FLY trim (zero code change)
+  Why: structurally prevents the v2.11.6b drift bug class.
+
+PRIORITY 2 — Dashboard HTML render (NEW, picked up tonight):
+  □ Dashboard HTML still ignores new data.json fields
+  □ Render activity_log[] with status column (FILLED/CLOSED_FLATTEN/etc.)
+  □ Render eod_state banner ("EOD lockout active" when lockout=true)
+  □ Render module_versions block (small footer or hover)
+  □ This is the "Operator must TRUST what dashboard shows" requirement
+     in full. v2.11.7a publishes the data; HTML must surface it.
+
+PRIORITY 3 — trades.db reset:
+  □ Backup current trades.db → trades_pre_v2.11.7.db
+  □ Recommendation: truncate. Control Phase starts fresh anyway.
+  □ Note: v2.11.7a auto-migration already added new columns, so
+     pre-existing rows still load — but they have NULL status.
+
+PRIORITY 4 — Bracket TIF research (downgraded from critical):
+  □ v2.11.7 EOD flatten makes overnight survival moot — children
+     get cancelled before they could matter. Research is now
+     "nice to know" not "must fix."
+  □ Still worth confirming: do DAY children expire at session close
+     even if the parent position is still held? (Today's data
+     suggests YES — both BKU and SOUN brackets showed children
+     in 'canceled' status after close_position.)
+
+PRIORITY 5 — Realized math FIFO rewrite:
+  □ Replace balance-derived calculation with orders-table pairing
+  □ Match open rows (FILLED only) with close rows by symbol, FIFO
+  □ Consider adding exit_price column to orders table
+
+PRIORITY 6 — Other dashboard items:
+  □ Activity log timestamps 1hr off — verify and fix
+  □ Phantom data.json rewriter — hunt and fix
+  □ GRRR stale EMA — verify bars updating
+  □ Dashboard market_open — use client-side clock not stale data.json
+
+Deploy final bundle Sunday evening for Monday open test.
+
+==========================================================
+  CRITICAL — MONDAY (May 18) FIRST TRUE TEST
+==========================================================
+
+□ Observe rebuilt system live with all dashboard/control fixes
+□ Note any defects discovered — these become the next build queue
+□ If clean → Shake-Out exit criteria met, Control Phase starts May 19
+
+==========================================================
+  DECISIONS WITH TARGET DATES
+==========================================================
+
+DECISION                  TARGET           STATUS
+-----------------------------------------------------------
+Watchlist trim            Sat May 16       Locked: drop BKU, FLY
+                                           (3 arguments documented)
+
+Tier table v1             Sat May 23       Initial discussion DONE
+                                           Final lock requires backtest
+
+Trail mechanism           Sat May 30       Initial discussion DONE
+                                           Leaning Option 2 (ATR)
+
+Position sizing recal     Sat May 30       Depends on watchlist + tier
+                                           lock first
+
+Schwab path (A/B/C)       Weekend May 17-18  Pending
+
+==========================================================
+  TIER TABLE v1 — INITIAL DISCUSSION (locked, sleep on it)
+==========================================================
+
+Price band   Initial TP   Initial SL   Implied R:R   Notes
+-----------------------------------------------------------------
+< $10        +$0.25       -$0.30       0.83:1        cheap noise floor
+$10-$20      +$0.40       -$0.40       1.00:1
+$20-$30      +$0.60       -$0.50       1.20:1
+$30-$40      +$0.75       -$0.55       1.36:1
+$40-$60      +$1.00       -$0.60       1.67:1        BKU/FLY tier (trimmed)
+> $60        +$1.50       -$0.90       1.67:1
+
+Key insight: account-level risk decouples from per-share SL distance.
+Position size cap (20% × equity) already controls dollar risk.
+Wider SLs on cheap stocks use room we already have.
+
+V2 refinement (Saturday May 23): consider ATR(14) multiples instead
+of fixed price-band offsets. ATR generalizes better.
+
+==========================================================
+  COSMETIC — DEFER, NOT BLOCKING
+==========================================================
+
+□ Dashboard v1.9.2 subtitle ("v1.8.0" text — should be v1.9.x)
+□ Banner "PAPER WEEK 2" → "SHAKEOUT"
+□ Startup-log banner mismatch (12:09 PM 14 May log showed v2.10.3
+   then v2.11.3 in next line — cosmetic, harmless, v2.11.7a logs
+   one consistent version now)
+
+==========================================================
+  CONTROL PHASE PREP (weekend May 17-18)
+==========================================================
+
+□ Document defects discovered during Shake-Out
+□ Lock the code — no non-critical changes during Control Phase
+□ Backup trades.db (trades_control_phase_start.db)
+□ Calendar reminders: 9 AM checklist, 12 PM mid-day, 4 PM EOD
+□ Confirm position sizing for Control Phase
+
+==========================================================
+  CONTROL PHASE — May 19 - May 30
+==========================================================
+
+□ Daily checklist every market morning
+□ Mid-week observation Wed May 21, Wed May 28
+□ Friday EOD log: defects, manual interventions, anomalies
+□ Hard gate: 10% profit margin across 2-week window
+□ Informational: WR >40%, R:R >1.5:1, drawdown <5%, return >0%
+□ NO code changes except critical-defect hotfixes
+
+==========================================================
+  POST-CONTROL — May 31 - Jun 1
+==========================================================
+
+□ get_summary() — confirm 10% profit margin
+□ Technical review all 6 modules
+□ Update changelogs
+□ Schwab contingency checklist update
+□ Revert SIMULATED_EQUITY override
+□ Confirm POSITION_SIZE_PCT and calc_notional
+□ Confirm live API base_url + keys
+□ Confirm $1,000 funded and settled
+□ manage_config.py validate + test
+
+==========================================================
+  GO-LIVE — Mon Jun 2
+==========================================================
+
+□ First trading day under post-PDT framework
+□ Manual review of every fill within 1 hour, first week
+
+==========================================================
+  SCHWAB PARALLEL TRACK
+==========================================================
+
+Paths A/B/C: Sequential / Parallel / Schwab-only
+Funding gates: cash-ready + deploy-live, must pass independently
+
+Schwab prep regardless of path:
+□ Confirm trade-scope OAuth (current token data-only)
+□ Document Schwab order API differences
+□ Test on Schwab paper sandbox first
+□ MAX_POSITION_SIZE = 1 share first week live
+□ KILL_SWITCH env variable
+
+==========================================================
+  PARKED — REVISIT POST-LIVE
+==========================================================
+
+— Over-cap exposure handling (auto-close vs tolerance band)
+— Run trader in AWS cloud
+— screener_import.py — Finviz CSV pipeline
+— weekly_review.py — Friday pipeline
+— Full-stack strategy variant V4
+— Differentiate Ctrl+C / q / unwind
+— Dedicated Strategy Trader email account
+— WealthCouncil website redesign
+— Streaming order updates via Alpaca websocket (replaces polling
+  in reconcile_pending_orders) — v2.12+ candidate
+
+==========================================================
+  DAILY CHECKLIST (every morning before 9 AM)
+==========================================================
+
+□ python manage_config.py validate
+□ Check Schwab token age — re-auth if >5 days warning
+□ python manage_config.py test
+□ Confirm base_url = paper-api.alpaca.markets (until Jun 2)
+□ python Alpaca_Trader.py
+□ Confirm startup banner shows all 5 module versions correctly
+□ Confirm SOD RECONCILE runs (expected: "clean start")
+□ Confirm STARTUP email by 9:25 AM
+□ Confirm banner reads correct mode
+
+==========================================================
+  EOD CHECKLIST (every market-close evening)
+==========================================================
+
+v2.11.7a CHANGE: trader now self-flattens and exits at 3:50 PM ET.
+Operator no longer types unwind/q for normal EOD.
+
+□ Confirm EOD FLATTEN log block fired at 3:50 PM ET
+□ Confirm POST-CLOSE AUDIT log block (clean or anomaly)
+□ Confirm trader exited cleanly (process gone)
+□ Confirm SHUTDOWN email received
+□ Review activity log on dashboard
+□ Note anomalies in daily log
+□ Confirm trades.db has today's entries
+□ Friday only: get_summary() + record metrics
+
+==========================================================
+  CONVERSATION CONTEXT — for next crash recovery
+==========================================================
+
+Tonight's bundle history:
+  v2.11.6  — close_position log gap + q-sleep + long-only
+  v2.11.6a — market-closed sleep also polled
+  v2.11.6b — SYMBOLS list corrected to actual 9-symbol watchlist
+  v2.11.7  — EOD/SOD lifecycle + activity log status + dashboard
+             payload extensions
+  v2.11.7a — module version tracking (caught by Ken's review;
+             "trade_logger version was not updated" — meaning
+             no mechanism existed to make stale modules visible
+             in operator log. Now structural via __version__ on
+             every module + import block in trader startup.)
+
+Today's v2.11.3 data point (post-12 PM cutover only):
+  Trade 1 — BKU buy 4 @ $46.26 (12:58) → sell 4 @ $46.06 (14:27) = -$0.80
+  Trade 2 — SOUN buy 23 @ $8.41 (13:14) → sell 23 @ $8.51 (14:58) = +$2.30
+  Net: +$1.50, 1W 1L, 50% WR, 0 brackets hit
+  Pre-12 PM trades were old engine — excluded from v2.11.3 metrics.
+
+What was decided in May 14 conversations:
+
+1. Watchlist trim — LOCKED (drop BKU, FLY), Saturday via watchlist.json
+2. Tier table v1 — DRAFTED, lock May 23 after backtest
+3. Trail design — DEFERRED to weekend May 30-31 (leaning Option 2 ATR)
+4. Critical-defects definition expanded — dashboard correctness
+   counts. Engine = does the right thing. Controls = let you know
+   it's doing the right thing. Both critical.
+5. Calendar reframed — Friday is observation, weekend is build,
+   Monday is first true test. Sun night = deploy deadline for Mon.
+6. Schedule slack confirmed — 2-3 weeks of buffer if needed.
+7. Promotion plan dates unchanged (Control May 19, Live Jun 2).
+8. CRITICAL DISCOVERY 1 — May 12 todo "Disable SELL short orders"
+   was never completed. Fixed structurally in v2.11.6.
+9. CRITICAL DISCOVERY 2 — /mnt/project/ had stale SYMBOLS list.
+   Project file is no longer reliable starting point. Fixed v2.11.6b.
+10. STRUCTURAL DECISION — watchlist.json Saturday. Prevents drift class.
+11. STRUCTURAL DECISION (May 14 late evening) — EOD flatten at 3:50 PM
+    every day. Trader exits cleanly. Operator powers down PC. SOD
+    reconcile at next startup verifies clean state. Makes the strategy
+    strictly intraday — matches what 5-min bar EMA/RSI was always
+    best at, and makes bracket overnight survival moot.
+12. STRUCTURAL DECISION — activity log statuses are SEMANTIC
+    (Option 2 from late-evening conversation), not Alpaca-raw.
+    The trader's decision is what the operator wants to see.
+13. STRUCTURAL DECISION — order status reconciliation via polling
+    (Option A), once per loop. Lag up to 60s. Acceptable for v2.11.x.
+    Streaming via websocket parked as v2.12+ candidate.
+14. PROCESS LESSON — module versions belong in the startup banner.
+    Bumping a file's header is not enough; if a deployed copy is
+    stale the operator must see it instantly. v2.11.7a structural.
+
+v2.11.7a READY TO DEPLOY in outputs/ — 5 files together.
+Deploy Friday morning. EOD flatten test runs by itself at 3:50 PM.
+
+==========================================================

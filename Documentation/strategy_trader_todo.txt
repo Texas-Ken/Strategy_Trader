@@ -1,0 +1,114 @@
+===============================================================
+Strategy Trader — TODO List
+Updated: 2026-05-10
+===============================================================
+
+STANDING RULES (apply on every code change)
+--------------------------------------------
+  Author   : Ken and Claude AI
+  Changelog: Update on every version bump — BEFORE Friday May 16
+  Name     : "Copilot Trade" → "Strategy Trader" everywhere
+
+===============================================================
+
+SYSTEM-WIDE
+-----------
+[x] Decide on and apply a system name: "Strategy Trader"
+[~] Confirm all author lines read "Ken and Claude AI" — ongoing, applied on every edit
+[~] Review and update all Changelog entries before Friday evaluation — ongoing
+[ ] Evaluate go/no-go on Friday May 16th using trade_logger get_summary()
+[ ] Check pass/fail thresholds: win rate >40%, R:R >1.5:1, drawdown <5%, return >0%
+
+Alpaca_Trader.py
+----------------
+[x] Author → "Ken and Claude AI"
+[x] Changelog updated
+[x] Replace "SPY/QQQ Paper Trader" in startup log — done (reads "Strategy Trader")
+[x] Document submit_bracket_order edge cases
+[x] Document why RSI_OVERSOLD=30 / RSI_OVERBOUGHT=70
+[x] Document calc_notional rounding behaviour
+[x] Document get_bars empty DataFrame handling
+
+backtest.py
+-----------
+[x] Author → "Ken and Claude AI"
+[x] Changelog updated
+[x] Description updated
+[x] Document rebalance rule logic and why REBALANCE_QTY=800
+[x] Document why BACKTEST_START is hardcoded vs rolling
+[x] Document run_backtest return dict fields
+
+config_loader.py  (v1.4.0)
+--------------------------
+[x] Author → "Ken and Claude AI"
+[x] Changelog updated
+[x] Document RedactingFilter pass 1 / pass 2 logic
+[x] Document REQUIRED_SCHEMA missing key behaviour
+[x] Document _env_or precedence rules
+[x] Document validate_settings failure behaviour
+
+email_alerter.py
+----------------
+[ ] Author → "Ken and Claude AI"
+[ ] Changelog updated
+[ ] Replace "Copilot Trade" in HTML email footer with "Strategy Trader"
+[ ] Document MAX_RETRIES=2 rationale
+[ ] Document why auth errors skip retry
+[ ] Document format_email expected event dict keys per alert type
+
+trade_logger.py  (v1.1.0)
+--------------------------
+[x] Author → "Ken and Claude AI"
+[x] Changelog updated
+[x] Document TRADING_LOG_DIR override behaviour
+[x] Document get_summary division-by-zero guard on avg_risk
+[x] Document get_recent_signals default limit of 20
+
+manage_config.py  (v1.3.0)
+---------------------------
+[x] Author → "Ken and Claude AI"
+[x] Changelog updated
+[x] Update cmd_test steps for current REQUIRED_SCHEMA sections
+[x] Document cmd_buy whole-number qty restriction
+
+===============================================================
+FRIDAY MAY 16 — EVALUATION DAY
+===============================================================
+
+Step 1 — Run evaluation
+    python -c "from trade_logger import get_summary; print(get_summary())"
+
+Step 2 — Paste output + backtest_trades.csv + backtest_signals.csv into Strategy Trader project
+
+Step 3 — Review thresholds
+    Win rate      : >40% go  |  <35% pause
+    Implied R:R   : >1.5:1   |  <1.2:1 pause
+    Max drawdown  : <5% go   |  >8% pause
+    Total return  : >0% go   |  negative pause
+
+Step 4 — If go-live
+    [ ] Change base_url to https://api.alpaca.markets in settings.json
+    [ ] Confirm live API keys are in place
+    [ ] Confirm $5,000 buying power is settled
+    [ ] Run: python manage_config.py validate
+    [ ] Run: python manage_config.py test
+    [ ] Start: python Alpaca_Trader.py
+    [ ] Confirm startup email received
+
+===============================================================
+
+BEFORE 8:30 AM CHECKLIST
+-------------------------
+[x] Set USE_SCHWAB = False — already set
+[ ] Run: python manage_config.py validate
+[ ] Run: python Alpaca_Trader.py
+
+OPEN ITEMS
+----------
+- WealthCouncil website redesign (self-contained, can tackle anytime)
+- AWS cloud deployment — evaluate cost, pros/cons for running Strategy Trader in cloud
+
+===============================================================
+LEGEND: [x] Done  [~] Ongoing / applied on every edit  [ ] Pending
+PROGRESS: 33/39 items complete — email_alerter.py is the only file remaining
+===============================================================

@@ -1,0 +1,86 @@
+
+Files to be upload strategies.json — referenced in Alpaca_Trader.py file structure but not present
+settings.json / settings.enc — config file (expected, since it has secrets)
+The dashboard.html / strategy_trader_dashboard.html files
+backtest.py — mentioned in the mindmap
+
+
+COMPLETED
+
+Fixed index.html JSON crash — res.text() + JSON.parse() (v2.5.1)
+Fixed dashboard stale banner text
+Fixed activity log label — scan time vs fill time
+Built AWS Secrets Manager — Alpaca paper keys stored securely
+Built Lambda strategy-trader-alpaca-proxy — pulls live data from Alpaca
+Wired Lambda into dashboard — equity/positions live from Alpaca when stale
+Fixed equity card — red when below $1,000, shows Opening/Trades/Open pos breakdown
+Fixed activity log timestamps — UTC parsing
+Fixed Alpaca_Trader.py — market closed sleeps until next open
+Fixed Ctrl+C — no longer unwinds positions
+Added unwind command — requires typing YES to confirm
+Identified root cause of crashes — 401 on /v2/clock, shorting not enabled, old $100k account keys
+
+
+⏳ TOMORROW — CRITICAL (before 9 AM)
+
+Verify settings.json keys match $1,000 account — python manage_config.py validate
+Deploy new Alpaca_Trader.py to production folder
+Fix market_is_open() — wrap in try/except so 401 doesn't crash loop
+Disable SELL short orders — only allow BUY long until shorting enabled
+Update config_loader.py — fetch Alpaca keys from Secrets Manager, remove from settings.json
+
+
+⏳ TOMORROW — DASHBOARD
+
+Activity log timestamps 1 hour off — verify with live trader
+GRRR stale EMA — verify bars updating during market hours
+Save updated strategy_trader_dashboard.html to Dashboard folder locally
+q doesn't interrupt sleep — fix so it exits immediately
+Dashboard market_open — use client-side clock not stale data.json
+index.html — 7 changes:
+
+Status pill red when equity below $1,000
+Show PAPER · CLOSED when market closed
+Rename "Returns", show backtest + paper side by side
+Paper trading phase rail — add dates May 12–15
+Tick feed — update sample data and label
+Timeline — fix Daily Review entry
+Ongoing section — equity + open P&L live from Lambda
+
+
+
+
+⏳ BEFORE FRIDAY MAY 16 — GO/NO-GO
+
+Run python -c "from trade_logger import get_summary; print(get_summary())"
+Check all 4 thresholds: win rate >40%, R:R >1.5:1, drawdown <5%, return >0%
+If GO: swap base_url to live, confirm live keys, confirm $1,000 settled
+Run manage_config.py validate + test before go-live
+
+
+⏳ BEFORE GO-LIVE
+
+Replace "Copilot Trade" / "Kenneth + Copilot" with "Kenneth" across all 6 modules
+Update all Changelog entries
+Update email_alerter.py HTML footer
+Schwab contingency checklist — update: Ctrl+C no longer unwinds, use unwind command
+
+
+⏳ FUTURE
+
+Run trader in AWS cloud — pros/cons/cost analysis
+Screener import (screener_import.py) — Finviz CSV → filter → backtest
+Weekly review (weekly_review.py) — Friday pipeline
+Full-stack strategy variant V4 — unvalidated
+SBLK — 0% win rate, consider removing from live watchlist
+WealthCouncil website redesign
+
+
+📋 DAILY CHECKLIST (every morning before 9 AM)
+
+python manage_config.py validate
+Check Schwab token age — if >5 days warning re-auth immediately
+python manage_config.py test
+Confirm base_url = paper-api.alpaca.markets
+python Alpaca_Trader.py
+Confirm STARTUP email received by 9:25 AM

@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<!--
+===============================================================
+File:    index.html
+Version: 1.0.0
+Date:    2026-05-13
+Author:  Ken + Claude AI
+===============================================================
+-->
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Trader</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style></style>
+<style>
+:root {
+  --bg:        #0a0e14;
+  --bg-2:      #0d1219;
+  --surface:   #121823;
+  --surface-2: #19212e;
+  --surface-3: #232c3c;
+  --border:    #232c3c;
+  --border-s:  #2f3a4e;
+  --hair:      rgba(255,255,255,.06);
+  --text:      #e6ecf2;
+  --muted:     #8693a6;
+  --dim:       #525f73;
+
+  --accent:    oklch(0.86 0.14 155);
+  --accent-d:  oklch(0.62 0.14 155);
+  --accent-soft: oklch(0.86 0.14 155 / .14);
+
+  --warn:      oklch(0.84 0.13 85);
+  --sell:      oklch(0.76 0.16 25);
+  --data:      oklch(0.82 0.12 235);
+  --ext:       oklch(0.78 0.11 310);
+
+  --ui:   'Space Grotesk', system-ui, -apple-system, Segoe UI, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --maxw: 1240px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: var(--ui); -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(900px 600px at 80% -10%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, color-mix(in oklab, var(--data) 5%, transparent), transparent 60%),
+    var(--bg);
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ── top bar ─────────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hair);
+}
+.topbar-inner {
+  max-width: var(--maxw); margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; gap: 24px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-d));
+  color: #0a0e14; display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 700; font-size: 12px;
+}
+.brand-name { font-weight: 600; font-size: 15px; letter-spacing: -0.005em; }
+.brand-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+.nav { display: flex; gap: 22px; margin-left: 12px; }
+.nav a {
+  font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 6px 0; border-bottom: 1px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+.nav a:hover { color: var(--text); }
+.nav a.is-active { color: var(--accent); border-color: var(--accent); }
+
+.status {
+  margin-left: auto; display: flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px;
+}
+.status-pill {
+  padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-s);
+  background: var(--surface); color: var(--text);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.status-pill.alert {
+  border-color: var(--sell);
+  background: color-mix(in oklab, var(--sell) 15%, var(--surface));
+  color: var(--text);
+}
+.status-pill.alert .heartbeat {
+  background: var(--sell);
+}
+.heartbeat {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent);
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 60%, transparent); }
+  70%  { box-shadow: 0 0 0 8px color-mix(in oklab, var(--accent) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent); }
+}
+.status-clock { color: var(--muted); }
+
+/* ── layout ──────────────────────────────────────────────────────────── */
+main { max-width: var(--maxw); margin: 0 auto; padding: 36px 28px 80px; }
+section { margin-bottom: 56px; scroll-margin-top: 80px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; gap: 16px; }
+.section-eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.section-title { font-size: 22px; font-weight: 600; margin: 4px 0 0; letter-spacing: -0.01em; text-wrap: balance; }
+.section-aside { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; }
+
+/* ── hero ────────────────────────────────────────────────────────────── */
+.hero { padding: 24px 0 0; }
+.hero-head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: end; }
+.hero h1 {
+  font-size: clamp(36px, 5.4vw, 64px); font-weight: 600; line-height: 1.02;
+  margin: 12px 0 16px; letter-spacing: -0.025em; text-wrap: balance;
+}
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero-lede { color: var(--muted); font-size: 15.5px; line-height: 1.55; max-width: 56ch; text-wrap: pretty; margin: 0; }
+.hero-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.hero-stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.stat { padding: 16px 18px; background: var(--surface); }
+.stat-label { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.stat-value { font-family: var(--mono); font-size: 24px; font-weight: 500; margin-top: 6px; letter-spacing: -0.01em; }
+.stat-value.pos { color: var(--accent); }
+.stat-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── phase rail ──────────────────────────────────────────────────────── */
+.rail {
+  margin-top: 44px; padding: 24px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+.rail-track {
+  position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+.rail-track::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 18px; height: 2px;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 38%, var(--warn) 38%, var(--warn) 62%, var(--border-s) 62%, var(--border-s) 100%);
+  border-radius: 2px;
+}
+.phase { position: relative; padding-top: 44px; cursor: pointer; }
+.phase-dot {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--bg-2); border: 2px solid var(--border-s);
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  z-index: 2;
+}
+.phase.done .phase-dot { background: var(--accent); border-color: var(--accent); color: #0a0e14; }
+.phase.now  .phase-dot { background: var(--warn); border-color: var(--warn); color: #0a0e14;
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--warn) 25%, transparent);
+  animation: now 1.8s infinite;
+}
+@keyframes now {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--warn) 35%, transparent); }
+  50%      { box-shadow: 0 0 0 10px color-mix(in oklab, var(--warn) 0%, transparent); }
+}
+.phase-name { font-family: var(--ui); font-size: 14px; font-weight: 500; text-align: center; }
+.phase-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
+.phase-tag {
+  display: inline-block; font-family: var(--mono); font-size: 9.5px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px; margin-top: 6px;
+}
+.phase.done .phase-tag { background: var(--accent-soft); color: var(--accent); }
+.phase.now  .phase-tag { background: color-mix(in oklab, var(--warn) 15%, transparent); color: var(--warn); }
+.phase.upcoming .phase-tag { background: var(--surface-2); color: var(--muted); }
+
+/* ── chart panel ─────────────────────────────────────────────────────── */
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 18px; border-bottom: 1px solid var(--hair);
+}
+.panel-title { font-size: 14px; font-weight: 500; }
+.panel-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+.chart-wrap { padding: 18px 18px 22px; }
+.chart-legend { display: flex; gap: 18px; font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 0 18px 14px; }
+.chart-legend .sw { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 8px; border-radius: 2px; }
+.toggles { display: flex; gap: 6px; }
+.toggle {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+}
+.toggle.on { background: var(--surface-3); color: var(--text); border-color: var(--border-s); }
+.toggle:hover { color: var(--text); }
+
+.chart-meta {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--border); border-top: 1px solid var(--border);
+}
+.chart-meta div { background: var(--surface); padding: 12px 18px; }
+.chart-meta .l { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.chart-meta .v { font-family: var(--mono); font-size: 16px; margin-top: 4px; }
+.chart-meta .pos { color: var(--accent); }
+
+/* ── scorecard ───────────────────────────────────────────────────────── */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.card {
+  padding: 16px 18px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; display: flex; flex-direction: column; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent);
+}
+.card.warn::before { background: var(--warn); }
+.card.fail::before { background: var(--sell); }
+.card-l { display: flex; justify-content: space-between; align-items: baseline; }
+.card-name { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.card-state {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+  padding: 2px 8px; border-radius: 4px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.card.warn .card-state { background: color-mix(in oklab, var(--warn) 14%, transparent); color: var(--warn); }
+.card.fail .card-state { background: color-mix(in oklab, var(--sell) 14%, transparent); color: var(--sell); }
+.card-value { font-family: var(--mono); font-size: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.card-thresh { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.card-bar { height: 4px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.card-bar > i { display: block; height: 100%; background: var(--accent); }
+
+/* ── tables ──────────────────────────────────────────────────────────── */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+table.routing { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+table.routing thead th {
+  text-align: left; padding: 12px 16px; font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+table.routing tbody td { padding: 11px 16px; border-bottom: 1px solid var(--hair); color: var(--text); }
+table.routing tbody tr:last-child td { border-bottom: none; }
+table.routing tbody tr:hover { background: var(--surface-2); }
+table.routing td.num { text-align: right; }
+table.routing td.sym { font-weight: 600; color: var(--text); }
+table.routing .strat-tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10.5px; letter-spacing: 0.04em;
+}
+.tag-base  { background: color-mix(in oklab, var(--data) 14%, transparent); color: var(--data); }
+.tag-tight { background: var(--accent-soft); color: var(--accent); }
+.tag-trend { background: color-mix(in oklab, var(--warn) 14%, transparent); color: var(--warn); }
+.tag-flag  { background: color-mix(in oklab, var(--sell) 14%, transparent); color: var(--sell); }
+.pos { color: var(--accent); }
+.neg { color: var(--sell); }
+
+/* ── two-col ─────────────────────────────────────────────────────────── */
+.split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
+
+/* ── live panel ──────────────────────────────────────────────────────── */
+.live-panel { padding: 20px; }
+.live-row {
+  display: grid; grid-template-columns: 70px 1fr 1fr 1fr 90px; gap: 12px;
+  padding: 10px 0; border-bottom: 1px dashed var(--hair);
+  font-family: var(--mono); font-size: 12px; align-items: center;
+}
+.live-row:last-child { border-bottom: none; }
+.live-time { color: var(--muted); }
+.live-sym { font-weight: 600; }
+.live-action { color: var(--muted); }
+.live-action.buy { color: var(--accent); }
+.live-action.sell { color: var(--sell); }
+.live-action.skip { color: var(--warn); }
+.live-meta { color: var(--muted); }
+.live-r { text-align: right; color: var(--muted); }
+
+.weekly-bars { padding: 20px; }
+.weekly-row { display: grid; grid-template-columns: 70px 1fr 70px; gap: 12px; align-items: center; padding: 6px 0; font-family: var(--mono); font-size: 11.5px; }
+.weekly-bars-axis { position: relative; height: 22px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
+.weekly-bars-axis .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-s); }
+.bar-seg { position: absolute; top: 3px; bottom: 3px; }
+.bar-base  { background: var(--data); }
+.bar-tight { background: var(--accent); }
+.bar-trend { background: var(--warn); }
+.weekly-total { text-align: right; }
+
+/* ── timeline ────────────────────────────────────────────────────────── */
+.tline { position: relative; padding: 0 0 0 28px; }
+.tline::before {
+  content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent) 28%, var(--warn) 28%, var(--warn) 50%, var(--border-s) 50%, var(--border-s) 100%);
+}
+.tline-item { position: relative; padding: 0 0 18px; }
+.tline-item::before {
+  content: ""; position: absolute; left: -27px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--border-s);
+}
+.tline-item.done::before { background: var(--accent); border-color: var(--accent); }
+.tline-item.now::before  { background: var(--warn); border-color: var(--warn); }
+.tline-date { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.tline-title { font-size: 14px; font-weight: 500; margin: 2px 0 2px; }
+.tline-body { font-family: var(--mono); font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+.caveats { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.6; padding: 18px; }
+.caveats li { padding: 4px 0; }
+.caveats li::marker { color: var(--sell); }
+
+footer {
+  border-top: 1px solid var(--hair); padding: 28px;
+  font-family: var(--mono); font-size: 11px; color: var(--dim);
+  display: flex; justify-content: space-between; max-width: var(--maxw); margin: 0 auto;
+}
+
+/* responsive */
+@media (max-width: 880px) {
+  .hero-head { grid-template-columns: 1fr; gap: 24px; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .rail-track { grid-template-columns: 1fr; }
+  .rail-track::before { display: none; }
+  .phase { padding: 0 0 0 36px; }
+  .phase-dot { top: 4px; left: 0; transform: none; }
+  .phase-name, .phase-meta { text-align: left; }
+  .split { grid-template-columns: 1fr; }
+  .chart-meta { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">ST</div>
+      <div>
+        <div class="brand-name">Strategy Trader</div>
+        <div class="brand-meta">v2.5.1 · paper · alpaca sandbox</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#overview" class="is-active">Overview</a>
+      <a href="#hypothesis">Hypothesis</a>
+      <a href="#backtest">Backtest</a>
+      <a href="#paper">Paper</a>
+      <a href="#gate">Gate</a>
+      <a href="#live">Live</a>
+      <a href="#ongoing">Ongoing</a>
+      <a href="#system">System</a>
+    </nav>
+    <div class="status">
+      <a href="dashboard.html" style="font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;transition:opacity .15s" onmouseover="this.style.opacity='.75'" onmouseout="this.style.opacity='1'">Dashboard →</a>
+      <span class="status-pill" id="statusPill"><span class="heartbeat"></span> <span id="statusText">PAPER · SHAKE-OUT</span></span>
+      <span class="status-clock" id="clock">— —</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ── HERO / OVERVIEW ─────────────────────────────────────────────── -->
+<section id="overview" class="hero">
+  <div class="hero-head">
+    <div>
+      <div class="hero-eyebrow">a six-week test · monday may 11, 2026</div>
+      <h1>From a <em>$1,000 backtest</em> to a live cockpit by June.</h1>
+      <p class="hero-lede">
+        Strategy Trader is a Python intraday system: 5-minute EMA crossovers, RSI confirmation, bracket orders through Alpaca, market data straight from Schwab's SIP tape. Backtest closed Friday at <strong>+40.4%</strong>. Paper trading started Tuesday May 12 and runs through Friday May 15. If the four go/no-go thresholds are met by Friday May 16, a $1,000 live account will open in June.
+      </p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-label">Backtest return</div>
+        <div class="stat-value pos">+40.4%</div>
+        <div class="stat-sub">$1,000 → $1,404.37 · 38d</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Paper return</div>
+        <div class="stat-value" id="heroPaperReturn">—</div>
+        <div class="stat-sub" id="heroPaperSub">updating live</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Trades simulated</div>
+        <div class="stat-value">815</div>
+        <div class="stat-sub">10 symbols · 3 variants</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Go / no-go</div>
+        <div class="stat-value">Fri May 16</div>
+        <div class="stat-sub">live target · June 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rail">
+    <div class="rail-track">
+      <div class="phase done" onclick="document.getElementById('backtest').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">✓</div>
+        <div class="phase-name">Backtest</div>
+        <div class="phase-meta">Apr 1 – May 8</div>
+        <div style="text-align:center"><span class="phase-tag">complete · +$404</span></div>
+      </div>
+      <div class="phase now" onclick="document.getElementById('paper').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">◐</div>
+        <div class="phase-name">Shake-out</div>
+        <div class="phase-meta">May 13 – May 16</div>
+        <div style="text-align:center"><span class="phase-tag">no critical defects</span></div>
+      </div>
+      <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">○</div>
+        <div class="phase-name">Control</div>
+        <div class="phase-meta">May 19 – May 30</div>
+        <div style="text-align:center"><span class="phase-tag">10% margin · 2 weeks</span></div>
+      </div>
+      <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">?</div>
+        <div class="phase-name">Go-live prep</div>
+        <div class="phase-meta">May 31 – Jun 1</div>
+        <div style="text-align:center"><span class="phase-tag">tech review</span></div>
+      </div>
+      <div class="phase upcoming" onclick="document.getElementById('live').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">$</div>
+        <div class="phase-name">Live</div>
+        <div class="phase-meta">Jun 2</div>
+        <div style="text-align:center"><span class="phase-tag">$1,000 account</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HYPOTHESIS ─────────────────────────────────────────────────── -->
+<section id="hypothesis">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">phase 0 · hypothesis</div>
+      <h2 class="section-title">strategies.json — four variants on one signal</h2>
+    </div>
+    <div class="section-aside">5-min EMA crossover · RSI(14) confirmation · 2% stop · 2R target</div>
+  </div>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card">
+      <div class="card-l"><span class="card-name">V1 · Baseline</span><span class="card-state">6 syms</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 70/30 · fixed 2% stop</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Classic Wilder thresholds — fires only on strong, sustained moves.</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">V2 · Tight RSI</span><span class="card-state">3 syms</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 60/40 · fixed 2% stop</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Tighter confirmation — fewer trades, higher average quality.</div>
+    </div>
+    <div class="card warn">
+      <div class="card-l"><span class="card-name">V3 · Trend filter</span><span class="card-state">2 syms</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 70/30 · 200 EMA gate</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Only trade with the dominant trend — avoid counter-trend fades.</div>
+    </div>
+    <div class="card fail">
+      <div class="card-l"><span class="card-name">V4 · Full stack</span><span class="card-state">unused</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">Tight RSI + 200 EMA + 1.5× ATR stop</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">No symbol scored best here — still unvalidated as of May 10.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── EQUITY CURVE ─────────────────────────────────────────────────── -->
+<section id="backtest">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">phase 1 · complete</div>
+      <h2 class="section-title">Equity curve · backtest, paper, projected live</h2>
+    </div>
+    <div class="section-aside">
+      run 1 apr 2026 – 8 may 2026<br>
+      10 symbols · 3 variants · 815 trades
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Daily closing balance</div>
+      <div class="toggles">
+        <button class="toggle on" data-series="backtest">Backtest</button>
+        <button class="toggle on" data-series="paper">Paper</button>
+        <button class="toggle on" data-series="live">Live (forecast)</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="equity-chart" viewBox="0 0 1200 360" preserveAspectRatio="none" style="width:100%;height:360px;display:block"></svg>
+    </div>
+    <div class="chart-legend">
+      <span><i class="sw" style="background:var(--accent)"></i>Backtest · realized</span>
+      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper · this week</span>
+      <span><i class="sw" style="background:var(--data);opacity:.4"></i>Live · forecast band (June)</span>
+    </div>
+    <div class="chart-meta">
+      <div><div class="l">Open</div><div class="v">$1,000.00</div></div>
+      <div><div class="l">Peak</div><div class="v pos">$1,408.50</div></div>
+      <div><div class="l">Close · May 8</div><div class="v pos">$1,404.37</div></div>
+      <div><div class="l">Max drawdown</div><div class="v">−1.4%</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── GO / NO-GO ───────────────────────────────────────────────────── -->
+<section id="gate">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">phase 3 · friday may 16</div>
+      <h2 class="section-title">Go / no-go scorecard</h2>
+    </div>
+    <div class="section-aside">all 4 must pass · current = backtest</div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <div class="card-l"><span class="card-name">Win rate</span><span class="card-state">GO</span></div>
+      <div class="card-value">51%</div>
+      <div class="card-thresh"><span>threshold &gt; 40%</span><span>+11 pp</span></div>
+      <div class="card-bar"><i style="width:78%"></i></div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">Implied R : R</span><span class="card-state">GO</span></div>
+      <div class="card-value">1.98 : 1</div>
+      <div class="card-thresh"><span>threshold &gt; 1.5</span><span>+0.48</span></div>
+      <div class="card-bar"><i style="width:82%"></i></div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">Max drawdown</span><span class="card-state">GO</span></div>
+      <div class="card-value">−1.4%</div>
+      <div class="card-thresh"><span>threshold &lt; 5%</span><span>3.6 pp clear</span></div>
+      <div class="card-bar"><i style="width:28%"></i></div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">Total return</span><span class="card-state">GO</span></div>
+      <div class="card-value pos">+40.4%</div>
+      <div class="card-thresh"><span>threshold &gt; 0%</span><span>+40.4 pp</span></div>
+      <div class="card-bar"><i style="width:96%"></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PAPER LIVE FEED + WEEKLY ─────────────────────────────────────── -->
+<section id="paper">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">phase 2 · starts tue may 12</div>
+      <h2 class="section-title">Paper trading cockpit · 5-day shakedown</h2>
+    </div>
+    <div class="section-aside">alpaca sandbox · same code path as live</div>
+  </div>
+  <div class="split">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Tick feed · sample of opening hour</div>
+        <div class="panel-sub">simulated for preview · resets at 09:30 ET</div>
+      </div>
+      <div class="live-panel" id="tickfeed">
+        <!-- filled by JS -->
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Weekly P&amp;L by strategy</div>
+        <div class="panel-sub">backtest, $1,000 base</div>
+      </div>
+      <div class="weekly-bars" id="weekly"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SYMBOL ROUTING ───────────────────────────────────────────────── -->
+<section>
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">routing · strategies.json</div>
+      <h2 class="section-title">Symbol → strategy assignments</h2>
+    </div>
+    <div class="section-aside">each symbol routed to its top-scoring variant</div>
+  </div>
+  <div class="table-wrap">
+    <table class="routing">
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Strategy</th>
+          <th>Return</th>
+          <th>Win rate</th>
+          <th>Trades</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="routing-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── LIVE PHASE ───────────────────────────────────────────────────── -->
+<section id="live">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">phase 4 · june 2026</div>
+      <h2 class="section-title">Going live</h2>
+    </div>
+    <div class="section-aside">$1,000 account · base url swap · same code</div>
+  </div>
+  <div class="split">
+    <div class="panel" style="padding:24px">
+      <div class="tline" id="timeline">
+        <!-- filled by JS -->
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Caveats &amp; open risks</div>
+        <div class="panel-sub">noted at backtest close · 10 may 2026</div>
+      </div>
+      <ul class="caveats">
+        <li>SBLK recorded 0% win rate across 7 trades — consider removing from live watchlist.</li>
+        <li>Backtest used paper-fill assumptions; real fills will differ, especially for thinly traded GRRR.</li>
+        <li>+40.4% came from 10 symbols at high frequency; live caps at 2 concurrent positions (40% equity) — per-session returns will be lower.</li>
+        <li>Schwab refresh token expires every 7 days — re-auth scheduled for Saturday mornings.</li>
+        <li>Full-stack variant (ATR stop + trend filter + tight RSI) was not tested on any symbol — still unvalidated.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ── ONGOING ─────────────────────────────────────────────────────── -->
+<section id="ongoing">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">ongoing · performance over time</div>
+      <h2 class="section-title">Weekly cadence — the long view</h2>
+    </div>
+    <div class="section-aside">tracked from go-live · Mondays at 18:00 ET</div>
+  </div>
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><div class="card-l"><span class="card-name">Equity</span></div><div class="card-value">—</div><div class="card-thresh"><span>weekly mark</span><span>updates from June</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Trailing 4w return</span></div><div class="card-value">—</div><div class="card-thresh"><span>vs backtest +40%</span><span>—</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Trailing 4w WR</span></div><div class="card-value">—</div><div class="card-thresh"><span>vs backtest 51%</span><span>—</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Active drawdown</span></div><div class="card-value">—</div><div class="card-thresh"><span>kill switch @ 5%</span><span>—</span></div></div>
+  </div>
+  <p style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px">
+    Once live, this section becomes the source of truth: weekly equity prints, rolling win-rate, active drawdown, and any retired symbols. If trailing-4w drawdown crosses 5%, the system halts and reverts to paper.
+  </p>
+</section>
+
+<!-- ── SYSTEM ──────────────────────────────────────────────────────── -->
+<section id="system">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">under the hood</div>
+      <h2 class="section-title">System</h2>
+    </div>
+    <div class="section-aside">six python modules · single-responsibility</div>
+  </div>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr);gap:12px">
+    <div class="card">
+      <div class="card-l"><span class="card-name">Alpaca_Trader.py</span><span class="card-state">core</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Main loop · signals · order execution · risk controls</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">schwab_data.py</span><span class="card-state">data</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">SIP bar fetcher · 7-day refresh-token lifecycle</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">config_loader.py</span><span class="card-state">core</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Encrypted settings loader · redacting logger</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">email_alerter.py</span><span class="card-state">alerts</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">HTML BUY/SELL/ERROR notifications via Gmail SMTP</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">trade_logger.py</span><span class="card-state">data</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Append-only CSV + SQLite for queries and backtests</div>
+    </div>
+    <div class="card">
+      <div class="card-l"><span class="card-name">manage_config.py</span><span class="card-state">cli</span></div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Validate, rotate, dump --safe</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span>Strategy Trader — built &amp; maintained by Kenneth · paper trading on Alpaca sandbox</span>
+  <span>Report generated 10 May 2026 · curve to 8 May</span>
+</footer>
+
+<script>
+/* ── clock ─────────────────────────────────────────────────────────── */
+function tickClock() {
+  const d = new Date();
+  const opts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'America/New_York' };
+  const t = d.toLocaleTimeString('en-US', opts);
+  document.getElementById('clock').textContent = t + ' ET';
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* ── equity curve ──────────────────────────────────────────────────── */
+// Backtest series from PDF, key points interpolated to ~38 daily values.
+const BACKTEST = [
+  1000.00, 1006.20, 1014.50, 1020.80, 1031.10, 1042.30, 1049.70, 1057.00, // Apr 1-8
+  1051.20, 1043.80, 1041.40, 1038.10, 1036.00,                            // Apr 9-13 (pullback)
+  1046.20, 1058.30, 1071.50, 1083.10, 1095.40,                            // Apr 14-18
+  1110.20, 1132.80, 1158.00, 1190.40, 1218.30, 1251.50, 1278.80, 1295.10, 1322.40, 1352.00,  // Apr 21-30 (accel)
+  1374.20, 1391.50, 1408.50,                                              // May 1-3 (peak)
+  1402.10, 1393.20, 1359.60,                                              // May 4-6 (drawdown ~-49 around May 5)
+  1376.80, 1404.37                                                        // May 7-8 recovery
+];
+// Paper days (5) — placeholder forecast band centered around backtest close
+const PAPER_DAYS = 5;
+// Live forecast — June, modest upward drift band
+const LIVE_DAYS = 12;
+
+function drawEquity() {
+  const svg = document.getElementById('equity-chart');
+  const W = 1200, H = 360, padL = 56, padR = 28, padT = 16, padB = 38;
+  const all = BACKTEST.slice();
+  const close = BACKTEST[BACKTEST.length - 1];
+  // paper placeholder: flat dashed band starting Mon May 11
+  const paperLo = close, paperHi = close + 30;
+  // live forecast band June: mild +3-6% range
+  const liveLo = close, liveHi = close * 1.07;
+  const totalDays = BACKTEST.length + PAPER_DAYS + LIVE_DAYS;
+  const xs = (i) => padL + (i / (totalDays - 1)) * (W - padL - padR);
+  const yMin = 980, yMax = 1480;
+  const ys = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+  let html = '';
+  // gridlines + y-labels
+  for (let v = 1000; v <= 1450; v += 100) {
+    html += `<line x1="${padL}" y1="${ys(v)}" x2="${W - padR}" y2="${ys(v)}" stroke="var(--hair)" />`;
+    html += `<text x="${padL - 8}" y="${ys(v) + 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--dim)">$${v.toLocaleString()}</text>`;
+  }
+  // baseline at $1000
+  html += `<line x1="${padL}" y1="${ys(1000)}" x2="${W - padR}" y2="${ys(1000)}" stroke="var(--border-s)" stroke-dasharray="3 3" />`;
+
+  // x labels
+  const ticks = [
+    { i: 0,  l: 'Apr 1' },
+    { i: 9,  l: 'Apr 10' },
+    { i: 18, l: 'Apr 21' },
+    { i: 27, l: 'Apr 30' },
+    { i: 35, l: 'May 8' },
+    { i: BACKTEST.length + 4, l: 'May 15' },
+    { i: BACKTEST.length + PAPER_DAYS + 6, l: 'Jun 6' },
+  ];
+  ticks.forEach(t => {
+    html += `<line x1="${xs(t.i)}" y1="${H - padB}" x2="${xs(t.i)}" y2="${H - padB + 4}" stroke="var(--border-s)" />`;
+    html += `<text x="${xs(t.i)}" y="${H - padB + 18}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--dim)">${t.l}</text>`;
+  });
+
+  // phase shading
+  const xStartPaper = xs(BACKTEST.length);
+  const xStartLive  = xs(BACKTEST.length + PAPER_DAYS);
+  const xEnd = xs(totalDays - 1);
+  html += `<rect x="${xStartPaper}" y="${padT}" width="${xStartLive - xStartPaper}" height="${H - padT - padB}" fill="color-mix(in oklab, var(--warn) 7%, transparent)" />`;
+  html += `<rect x="${xStartLive}" y="${padT}" width="${xEnd - xStartLive}" height="${H - padT - padB}" fill="color-mix(in oklab, var(--data) 5%, transparent)" />`;
+  html += `<line x1="${xStartPaper}" y1="${padT}" x2="${xStartPaper}" y2="${H - padB}" stroke="var(--warn)" stroke-dasharray="2 4" opacity="0.5"/>`;
+  html += `<line x1="${xStartLive}" y1="${padT}" x2="${xStartLive}" y2="${H - padB}" stroke="var(--data)" stroke-dasharray="2 4" opacity="0.5"/>`;
+  html += `<text x="${(xStartPaper + xStartLive)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">PAPER</text>`;
+  html += `<text x="${(xStartLive + xEnd)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--data)">LIVE · FORECAST</text>`;
+  html += `<text x="${(padL + xStartPaper)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">BACKTEST</text>`;
+
+  // area under backtest
+  let area = `M ${xs(0)} ${ys(1000)}`;
+  BACKTEST.forEach((v, i) => area += ` L ${xs(i)} ${ys(v)}`);
+  area += ` L ${xs(BACKTEST.length - 1)} ${ys(1000)} Z`;
+  html += `<path d="${area}" fill="url(#g-accent)" data-series="backtest" />`;
+  // backtest line
+  let line = `M ${xs(0)} ${ys(BACKTEST[0])}`;
+  BACKTEST.forEach((v, i) => { if (i > 0) line += ` L ${xs(i)} ${ys(v)}`; });
+  html += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" data-series="backtest" />`;
+
+  // peak annotation
+  const peakIdx = BACKTEST.indexOf(Math.max(...BACKTEST));
+  html += `<circle cx="${xs(peakIdx)}" cy="${ys(BACKTEST[peakIdx])}" r="4" fill="var(--accent)" />`;
+  html += `<text x="${xs(peakIdx) + 8}" y="${ys(BACKTEST[peakIdx]) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">peak $1,408.50</text>`;
+
+  // paper band (dashed horizontal corridor)
+  html += `<rect data-series="paper" x="${xStartPaper}" y="${ys(paperHi)}" width="${xStartLive - xStartPaper}" height="${ys(paperLo) - ys(paperHi)}" fill="color-mix(in oklab, var(--warn) 16%, transparent)" stroke="var(--warn)" stroke-dasharray="4 4" />`;
+  html += `<text data-series="paper" x="${xStartPaper + 8}" y="${ys(paperHi) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">target: hold ≥ $1,000 · pass 4/4</text>`;
+
+  // live forecast — fanning band
+  let pathHi = `M ${xs(BACKTEST.length + PAPER_DAYS)} ${ys(close)}`;
+  let pathLo = `M ${xs(BACKTEST.length + PAPER_DAYS)} ${ys(close)}`;
+  for (let i = 1; i <= LIVE_DAYS; i++) {
+    const t = i / LIVE_DAYS;
+    pathHi += ` L ${xs(BACKTEST.length + PAPER_DAYS + i)} ${ys(close + (liveHi - close) * t)}`;
+    pathLo += ` L ${xs(BACKTEST.length + PAPER_DAYS + i)} ${ys(close - (close - 980) * 0.1 * t + 4)}`;
+  }
+  const fan = pathHi + ' ' + pathLo.split('M')[1].split(' ').reverse().join(' ').replace(/L/g, 'L') + ' Z';
+  // simpler approach: just polygon
+  const hiPts = [];
+  const loPts = [];
+  for (let i = 0; i <= LIVE_DAYS; i++) {
+    const t = i / LIVE_DAYS;
+    const x = xs(BACKTEST.length + PAPER_DAYS + i);
+    hiPts.push([x, ys(close + (liveHi - close) * t)]);
+    loPts.push([x, ys(close - 8 * t)]);
+  }
+  const poly = [...hiPts, ...loPts.reverse()].map(p => p.join(',')).join(' ');
+  html += `<polygon data-series="live" points="${poly}" fill="color-mix(in oklab, var(--data) 14%, transparent)" stroke="var(--data)" stroke-width="1" opacity="0.6" />`;
+  // center forecast line
+  let centerLine = '';
+  for (let i = 0; i <= LIVE_DAYS; i++) {
+    const t = i / LIVE_DAYS;
+    const x = xs(BACKTEST.length + PAPER_DAYS + i);
+    const y = ys(close + (liveHi - close) * 0.5 * t);
+    centerLine += (i === 0 ? 'M' : 'L') + ` ${x} ${y} `;
+  }
+  html += `<path data-series="live" d="${centerLine}" fill="none" stroke="var(--data)" stroke-width="1.5" stroke-dasharray="3 3" />`;
+
+  // gradient defs
+  html = `<defs><linearGradient id="g-accent" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.35"/>
+    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+  </linearGradient></defs>` + html;
+
+  svg.innerHTML = html;
+}
+drawEquity();
+
+// Series toggles
+document.querySelectorAll('.toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('on');
+    const s = btn.dataset.series;
+    const on = btn.classList.contains('on');
+    document.querySelectorAll(`#equity-chart [data-series="${s}"]`).forEach(el => {
+      el.style.display = on ? '' : 'none';
+    });
+  });
+});
+
+/* ── weekly bars ───────────────────────────────────────────────────── */
+const WEEKLY = [
+  { w: "Mar 31", base:  35.27, tight:  -7.79, trend:  -3.88 },
+  { w: "Apr 7",  base: -19.67, tight:  40.47, trend: -12.09 },
+  { w: "Apr 14", base:  46.99, tight:  35.95, trend: -23.55 },
+  { w: "Apr 21", base: 103.99, tight:  10.87, trend:  23.38 },
+  { w: "Apr 28", base:  59.63, tight:  44.55, trend:  39.33 },
+  { w: "May 5",  base:  44.31, tight:  -5.22, trend:  -8.17 },
+];
+function drawWeekly() {
+  const max = 180;
+  const el = document.getElementById('weekly');
+  let html = '';
+  WEEKLY.forEach(row => {
+    const total = row.base + row.tight + row.trend;
+    let pos = 50; // zero at 50%
+    let segs = '';
+    let cursor = 0;
+    [['base','bar-base'],['tight','bar-tight'],['trend','bar-trend']].forEach(([k, cls]) => {
+      const v = row[k];
+      const w = Math.abs(v) / max * 50;
+      const left = v >= 0 ? 50 + cursor : 50 - cursor - w;
+      segs += `<div class="bar-seg ${cls}" style="left:${left}%;width:${w}%;${v < 0 ? 'opacity:.55' : ''}" title="${k} ${v.toFixed(2)}"></div>`;
+      if (v >= 0) cursor += w; else cursor += w;
+    });
+    // Simpler: stack positives on right, negatives on left
+    segs = '';
+    let pR = 50, pL = 50;
+    [['base','bar-base'],['tight','bar-tight'],['trend','bar-trend']].forEach(([k, cls]) => {
+      const v = row[k];
+      const w = Math.abs(v) / max * 50;
+      if (v >= 0) { segs += `<div class="bar-seg ${cls}" style="left:${pR}%;width:${w}%" title="${k} +${v.toFixed(2)}"></div>`; pR += w; }
+      else { pL -= w; segs += `<div class="bar-seg ${cls}" style="left:${pL}%;width:${w}%;opacity:.55" title="${k} ${v.toFixed(2)}"></div>`; }
+    });
+    html += `<div class="weekly-row">
+      <span style="color:var(--muted)">w/c ${row.w}</span>
+      <div class="weekly-bars-axis">${segs}<div class="zero" style="left:50%"></div></div>
+      <span class="weekly-total ${total >= 0 ? 'pos' : 'neg'}">${total >= 0 ? '+' : ''}$${total.toFixed(2)}</span>
+    </div>`;
+  });
+  // legend
+  html += `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--hair);display:flex;gap:18px;font-size:11px;color:var(--muted)">
+    <span><i style="display:inline-block;width:10px;height:10px;background:var(--data);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Baseline</span>
+    <span><i style="display:inline-block;width:10px;height:10px;background:var(--accent);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Tight RSI</span>
+    <span><i style="display:inline-block;width:10px;height:10px;background:var(--warn);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Trend filter</span>
+  </div>`;
+  el.innerHTML = html;
+}
+drawWeekly();
+
+/* ── routing table ─────────────────────────────────────────────────── */
+const ROUTING = [
+  { sym: "LWLG", strat: "Baseline",    ret: "+10.50%", wr: "47.5%", n: 61, note: "Top backtest performer" },
+  { sym: "POET", strat: "Baseline",    ret:  "+7.53%", wr: "45.5%", n: 55, note: "Steady contributor" },
+  { sym: "GRRR", strat: "Baseline",    ret:    "—",   wr:   "—",   n: "—", note: "Manual add · primary live symbol" },
+  { sym: "BKU",  strat: "Baseline",    ret:  "+3.14%", wr: "100%",  n:  5, note: "Manual add · small sample" },
+  { sym: "SBLK", strat: "Baseline",    ret:    "—",   wr:   "0%",   n:  7, note: "⚠ 0% WR in prior — review for live" },
+  { sym: "FLY",  strat: "Tight RSI",   ret:  "+5.43%", wr: "54.5%", n: 22 },
+  { sym: "CYPH", strat: "Tight RSI",   ret:  "+5.04%", wr: "57.9%", n: 19 },
+  { sym: "LXRX", strat: "Tight RSI",   ret:  "+4.88%", wr: "77.8%", n:  9 },
+  { sym: "ABCL", strat: "Trend filter",ret:  "+5.98%", wr: "61.1%", n: 18 },
+  { sym: "FCEL", strat: "Trend filter",ret:  "+5.10%", wr: "45.5%", n: 33 },
+];
+function stratClass(s) {
+  if (s === "Baseline") return "tag-base";
+  if (s === "Tight RSI") return "tag-tight";
+  if (s === "Trend filter") return "tag-trend";
+  return "tag-flag";
+}
+function drawRouting() {
+  const html = ROUTING.map(r => `
+    <tr>
+      <td class="sym">${r.sym}</td>
+      <td><span class="strat-tag ${stratClass(r.strat)}">${r.strat}</span></td>
+      <td class="num ${typeof r.ret === 'string' && r.ret.startsWith('+') ? 'pos' : ''}">${r.ret}</td>
+      <td class="num">${r.wr}</td>
+      <td class="num">${r.n}</td>
+      <td style="color:var(--muted)">${r.note || ''}</td>
+    </tr>`).join('');
+  document.getElementById('routing-body').innerHTML = html;
+}
+drawRouting();
+
+/* ── tick feed (simulated sample) ──────────────────────────────────── */
+const TICKS = [
+  { t: "09:30:04", sym: "GRRR", a: "scan",  meta: "EMA20=5.42 · EMA50=5.39 · RSI=58", r: "—" },
+  { t: "09:31:09", sym: "POET", a: "scan",  meta: "no cross",                          r: "—" },
+  { t: "09:34:21", sym: "LWLG", a: "BUY",   meta: "qty 53 · entry $3.74 · stop $3.67", r: "+0.00R" },
+  { t: "09:34:22", sym: "LWLG", a: "skip",  meta: "exposure 38% → 58% would breach 40%", r: "—" },
+  { t: "09:38:55", sym: "FLY",  a: "BUY",   meta: "qty 28 · entry $7.10 · stop $6.96", r: "+0.00R" },
+  { t: "09:44:12", sym: "ABCL", a: "scan",  meta: "RSI 71 → reject",                   r: "—" },
+  { t: "09:52:30", sym: "FLY",  a: "SELL",  meta: "TP hit $7.38 · +$7.84",             r: "+2.0R" },
+  { t: "10:03:08", sym: "GRRR", a: "BUY",   meta: "qty 81 · entry $4.92 · stop $4.82", r: "+0.00R" },
+  { t: "10:18:44", sym: "LWLG", a: "SELL",  meta: "SL hit $3.67 · −$3.71",             r: "−1.0R" },
+  { t: "10:25:01", sym: "CYPH", a: "BUY",   meta: "qty 47 · entry $4.21 · stop $4.13", r: "+0.00R" },
+];
+function actionClass(a) {
+  if (a === 'BUY')  return 'buy';
+  if (a === 'SELL') return 'sell';
+  if (a === 'skip') return 'skip';
+  return '';
+}
+function drawTicks() {
+  const html = TICKS.map(t => `
+    <div class="live-row">
+      <span class="live-time">${t.t}</span>
+      <span class="live-sym">${t.sym}</span>
+      <span class="live-action ${actionClass(t.a)}">${t.a.toUpperCase()}</span>
+      <span class="live-meta">${t.meta}</span>
+      <span class="live-r">${t.r}</span>
+    </div>`).join('');
+  document.getElementById('tickfeed').innerHTML = html;
+}
+drawTicks();
+
+/* ── timeline ──────────────────────────────────────────────────────── */
+const TIMELINE = [
+  { d: "Tue May 12",  t: "Paper trading begins",          b: "09:30 ET market open · Schwab SIP data feed live · Alpaca paper sandbox · same code path as live · base_url=paper-api.alpaca.markets · STARTUP email sent at 09:25 ET. BKU (4 shares) and ABCL (40 shares) open positions carried into day 1.", k: "now" },
+  { d: "Tue–Thu",     t: "Daily review",                  b: "Each evening: trade_logger.get_summary() vs the 4 thresholds. Notable misses get logged here, not patched mid-week.", k: "" },
+  { d: "Fri May 15",  t: "Paper close",                   b: "Final trade_logger.get_summary() at 16:00 ET. Weekend used to compare vs backtest expectations.", k: "" },
+  { d: "Fri May 16",  t: "Go / no-go review",             b: "Run the scorecard against trade_logger. All 4 thresholds must hold OR go back to paper for another week.", k: "" },
+  { d: "Sat May 17",  t: "Pre-flight if GO",              b: "Switch base_url to https://api.alpaca.markets · confirm live API keys · settle $1,000 buying power · run manage_config.py validate.", k: "" },
+  { d: "Early June",  t: "First live tick",               b: "Start with the leanest watchlist: GRRR primary, LWLG and POET as secondary. Reassess weekly.", k: "" },
+];
+function drawTimeline() {
+  const html = TIMELINE.map((x, i) => `
+    <div class="tline-item ${x.k}">
+      <div class="tline-date">${x.d}</div>
+      <div class="tline-title">${x.t}</div>
+      <div class="tline-body">${x.b}</div>
+    </div>`).join('');
+  document.getElementById('timeline').innerHTML = html;
+}
+drawTimeline();
+
+/* ── scrollspy nav ─────────────────────────────────────────────────── */
+const navLinks = document.querySelectorAll('.nav a');
+const sections = ['overview','hypothesis','backtest','paper','gate','live','ongoing','system'].map(id => document.getElementById(id));
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 120;
+  let active = sections[0];
+  sections.forEach(s => { if (s && s.offsetTop <= y) active = s; });
+  navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + active.id));
+});
+
+/* ── live data.json fetch ───────────────────────────────────────────
+ * Fetches data.json from S3 on load. If successful, updates:
+ *   - Status pill: live equity + market open/closed
+ *   - Ongoing section: equity, exposure, buying power, open P&L
+ *   - Footer: last data timestamp
+ * If fetch fails, page stays fully static — no broken UI.
+ * ─────────────────────────────────────────────────────────────────── */
+const DATA_URL = 'https://sweetstrategytrader.com/data.json';
+
+async function fetchLiveData() {
+  try {
+    const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+    if (!res.ok) return;
+    const raw = await res.text();
+    let data;
+    try { data = JSON.parse(raw); } catch(parseErr) { return; } // truncated / corrupt — stay static
+
+    const a = data.account || {};
+    const mkt = data.market_open;
+
+    // Hero paper return card — from live equity vs $1000 start
+    const fmt$ = v => '$' + v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    if (a.equity) {
+      const eq       = parseFloat(a.equity);
+      const start    = 1000.00;
+      const ret      = ((eq - start) / start) * 100;
+      const retSign  = ret >= 0 ? '+' : '';
+      const retEl    = document.getElementById('heroPaperReturn');
+      const subEl    = document.getElementById('heroPaperSub');
+      if (retEl) {
+        retEl.textContent = retSign + ret.toFixed(1) + '%';
+        retEl.className   = 'stat-value ' + (ret >= 0 ? 'pos' : 'neg');
+      }
+      if (subEl) {
+        subEl.textContent = '$1,000 → ' + fmt$(eq) + ' · paper';
+      }
+    }
+
+    // Status pill — phase-aware label, red alert when equity < $1,000
+    const pill = document.getElementById('statusPill');
+    const txt  = document.getElementById('statusText');
+    if (pill && txt && a.equity) {
+      const eq      = parseFloat(a.equity);
+      const eqDisp  = '$' + eq.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+      // Phase by current date (America/New_York is implicit — page viewer's local clock is fine for marketing copy)
+      const now = new Date();
+      let phase = 'LIVE';
+      if (now < new Date(2026,4,17)) phase = 'SHAKE-OUT';        // before May 17
+      else if (now < new Date(2026,4,31)) phase = 'CONTROL';      // before May 31
+      else if (now < new Date(2026,5,2))  phase = 'PREP';         // before Jun 2
+
+      const prefix = mkt ? 'PAPER · ' + phase : 'PAPER · CLOSED';
+      txt.textContent = prefix + ' · ' + eqDisp;
+
+      // Red when equity below $1,000 — overrides phase border color
+      if (eq < 1000) {
+        pill.classList.add('alert');
+      } else {
+        pill.classList.remove('alert');
+        pill.style.borderColor = mkt ? 'var(--accent)' : 'var(--border-s)';
+      }
+    }
+
+    // Ongoing section cards — populate with live account data
+    const ongoingCards = document.querySelectorAll('#ongoing .cards .card');
+    if (ongoingCards.length >= 4 && a.equity) {
+      const eq    = parseFloat(a.equity);
+      const bp    = parseFloat(a.buying_power || 0);
+      const exp   = parseFloat(a.exposure_pct || 0);
+
+      // Total open P&L from positions
+      const positions = data.positions || [];
+      const openPL = positions.reduce((s, p) => s + parseFloat(p.unrealized_pl || 0), 0);
+      const plSign = openPL >= 0 ? '+' : '';
+
+      // Card 0: Equity
+      ongoingCards[0].querySelector('.card-value').textContent = fmt$(eq);
+      ongoingCards[0].querySelector('.card-name').textContent  = 'Equity · live';
+
+      // Card 1: Open P&L
+      const plEl = ongoingCards[1].querySelector('.card-value');
+      plEl.textContent = plSign + fmt$(Math.abs(openPL));
+      plEl.className = 'card-value ' + (openPL >= 0 ? 'pos' : 'neg');
+      ongoingCards[1].querySelector('.card-name').textContent = 'Open P&L';
+      ongoingCards[1].querySelector('.card-thresh').innerHTML =
+        `<span>${positions.length} open position${positions.length !== 1 ? 's' : ''}</span><span>paper</span>`;
+
+      // Card 2: Exposure
+      ongoingCards[2].querySelector('.card-value').textContent = exp.toFixed(1) + '%';
+      ongoingCards[2].querySelector('.card-name').textContent  = 'Exposure';
+      ongoingCards[2].querySelector('.card-thresh').innerHTML =
+        `<span>cap: ${a.exposure_cap || 40}%</span><span>${exp >= (a.exposure_cap || 40) ? '⚠ AT CAP' : 'within limit'}</span>`;
+
+      // Card 3: Buying power
+      ongoingCards[3].querySelector('.card-value').textContent = fmt$(bp);
+      ongoingCards[3].querySelector('.card-name').textContent  = 'Buying power';
+      ongoingCards[3].querySelector('.card-thresh').innerHTML =
+        `<span>${((bp/eq)*100).toFixed(1)}% of equity</span><span>paper</span>`;
+    }
+
+    // Footer timestamp
+    const footer = document.querySelector('footer span:last-child');
+    if (footer && data.generated_at) {
+      const genAt = new Date(data.generated_at);
+      const et = genAt.toLocaleString('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+      footer.textContent = `data.json updated ${et} ET · v${data.version || ''}`;
+    }
+
+  } catch(e) {
+    // Fail silently — page stays static
+  }
+}
+
+fetchLiveData();
+
+</script>
+
+
+</body></html>

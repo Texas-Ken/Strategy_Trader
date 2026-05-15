@@ -1,0 +1,1135 @@
+==========================================================
+  STRATEGY TRADER — TODO LIST
+  Filename: 1_List_May_15_v4.txt
+  Versioning: every save = new vN. Previous: v3 (afternoon
+              pre-Defect-7-rewrite), v2 (mid-day), v1 (morning).
+  Updated: 15 May 2026, late afternoon (Defect 7 scope expanded
+           HIGH severity + Defect 8 5-card layout added +
+           filename versioning enabled)
+==========================================================
+
+UPDATE PROTOCOL: this list is rewritten after every completed task.
+Crashes cost us context — the list is the source of truth.
+
+==========================================================
+  PROMOTION PLAN  (unchanged from prior rev)
+==========================================================
+
+  PHASE 1 — SHAKE-OUT          : May 13 - May 18  (extended, +1 weekend)
+  PHASE 2 — CONTROL PHASE      : May 19 - May 30  (2 weeks, unchanged)
+  PHASE 3 — LIVE PROMOTION     : June 2           (unchanged)
+
+  NOTE: 2-3 weeks of slack available. PDT retires June 4.
+
+==========================================================
+  WORK BUCKETS — new framing (14 May evening)
+==========================================================
+
+CRITICAL DEFECTS (must ship before Mon May 19 Control Phase start):
+  Engine correctness + dashboard/controls correctness.
+  Operator must be able to TRUST what the dashboard shows.
+
+DECISIONS WITH TARGET DATES (deliberate, not rushed):
+  Strategy refinements. System works without them — they're upgrades.
+
+COSMETIC (parked, not blocking):
+  Banner text, subtitle versions, label tweaks.
+
+==========================================================
+  COMPLETED — TONIGHT (Thu May 14)
+==========================================================
+
+✅ v2.11.6 bundle (May 14 evening):
+   close_position → trade_logger gap fixed (new log_close)
+   q-interrupts-sleep bug (post-scan sleep, 1-sec polled)
+   Long-only enforcement (close_long_position helper)
+   check_for_unexpected_shorts tripwire monitor
+   Deployed, restarted, confirmed running.
+
+✅ v2.11.6a HOTFIX:
+   Market-closed branch also polled-sleep.
+   q+Enter now responds within 1 second in both branches.
+
+✅ v2.11.6b SYMBOL LIST FIX:
+   Stale 10-symbol list in deployed Alpaca_Trader.py replaced
+   with actual 9-symbol watchlist (GRRR/BKU/FLY/POET/SBLK/SAN/
+   PMT/AM/SOUN). Confirmed running.
+   Lesson logged: /mnt/project/ is no longer a trusted source —
+   deployed file in Strategy_Trader folder is the true latest.
+
+✅ v2.11.7 + v2.11.7a SHAKE-OUT BUNDLE PART 2 (May 14 late eve):
+   EOD LIFECYCLE:
+     T-10min EOD lockout flag blocks new BUYs
+     eod_flatten() at T-10min: cancel_all_orders + close_position
+     post_close_audit() 60s after market close, exits trader
+     New CLOSED_FLATTEN / CLOSED_AUDIT reason tags
+   SOD LIFECYCLE:
+     sod_reconcile() at startup before alert_startup
+     Force-closes any leftover state, alerts on anomaly
+   ACTIVITY LOG STATUS:
+     trade_logger orders table gained status + order_id columns
+     Auto-migration in init_db (preserves existing rows)
+     New get_pending_orders + update_order_status helpers
+     reconcile_pending_orders() polls Alpaca once per loop
+     Status values: SUBMITTED → FILLED/PARTIAL/CANCELLED/
+                                REJECTED/EXPIRED
+     Signal rows get outcome status: HOLD/ENTERED/EXITED/
+                                     BLOCKED_LOCKOUT/BLOCKED_CAP/
+                                     SKIPPED_FLAT/SKIPPED_ALREADY_LONG
+   DASHBOARD PAYLOAD:
+     data.json gains activity_log[] (last 50, merged tables)
+     data.json gains eod_state {lockout, flatten_done, audit_done}
+     data.json gains module_versions {5 modules}
+   MODULE VERSION TRACKING (v2.11.7a addition):
+     Every module exposes __version__ constant
+     Trader imports all 5 and logs them in startup banner
+     Caught by Ken's review — I had bumped Alpaca_Trader and
+     trade_logger but had no mechanism to surface stale modules
+     in the operator log. Fixed structurally for next time.
+
+   Files shipped: Alpaca_Trader v2.11.7a, trade_logger v1.2.0,
+                  config_loader v1.4.0, email_alerter v1.0.0,
+                  schwab_data v1.0.0.
+   READY TO DEPLOY Friday morning. All 5 files together.
+
+==========================================================
+  COMPLETED — FRIDAY MORNING / MIDDAY (May 15)
+==========================================================
+
+✅ v2.11.8 trader deployed and observed live (Fri May 15 AM):
+   Startup banner shows all 5 module versions correctly.
+   SOD reconcile reported "clean start — no leftover state."
+   STARTUP email delivered to kensweetman@bellsouth.net at 11:10 AM.
+   Loop running stable, all 9 symbols scanning, all HOLD.
+   No warnings, no errors after restart at 11:10 AM.
+
+✅ trades.db ALPACA-EXACT BACKFILL (Fri May 15 11:07 AM):
+   Wiped pre-v2.11.7 database (had 2 stale BUY rows with NULL
+   order_id/status, 0 closes — incomplete, untrustworthy).
+   Re-seeded from Alpaca's 9 fills at 12:58 PM May 14 onward:
+     ORDERS (3 rows):
+       BKU  buy  4 @ $46.26  ($185.04)
+       SOUN buy 17 @ $8.41   ($142.97)
+       SOUN buy  6 @ $8.41   ($50.46)
+     CLOSES (6 rows):
+       BKU  sell 1 @ $46.06  (×4 fills, $46.06 each)
+       SOUN sell 7 @ $8.51   ($59.57)
+       SOUN sell 16 @ $8.51  ($136.16)
+     Buy total: $378.47    Sell total: $379.97    Net: +$1.50 ✅
+   Used one-time backfill_trades_db.py — called trade_logger
+   init_db / log_order / log_close so schema matches production.
+   No backup taken (per Ken: existing data was garbage).
+   Verified trader restarts cleanly with new DB. No warnings.
+   Reasoning: trades.db prior to v2.11.6 only logged buys, never
+   closes. Realized P&L from local DB would have always been wrong.
+   v2.11.8 already bypasses DB and pulls realized from Alpaca's
+   activities endpoint — but with date-only cutoff (RESET_DATE_ET
+   = "2026-05-14"), so pre-12:58 PM May 14 fills leak in and trader
+   publishes $377.55 instead of $1.50. DB backfill makes local
+   data correct for any future consumer that pulls from trades.db.
+
+✅ DASHBOARD SCOPE LOCK (Fri May 15 conversation):
+   Hard line confirmed: no changes outside strategy_trader_dashboard.html.
+   Trader files (Alpaca_Trader.py, trade_logger.py, schwab_data.py,
+   config_loader.py, email_alerter.py) are off-limits.
+   Rationale: "simple change can break the infrastructure."
+
+==========================================================
+  COMPLETED — FRIDAY AFTERNOON (May 15, all 5 defects shipped)
+==========================================================
+
+Scope clarification: each defect was fixed where it lives, not
+blanket dashboard-only. See item 22 in MAY 15 SESSION ADDITIONS.
+
+✅ DEFECT 1 [SEVERITY: HIGH] — Working Balance shows $1,377.55, should be $1,001.50
+   Root cause: Alpaca_Trader.py RESET_DATE_ET = "2026-05-14"
+   was a DATE not a TIMESTAMP. Pre-12:58 PM May 14 fills from
+   prior trader versions leaked into realized_pl_since_reset.
+   Fix shipped: Alpaca_Trader.py v2.11.8 → v2.11.9
+     Added RESET_TIMESTAMP_ET = "2026-05-14T12:58:09" alongside
+     existing RESET_DATE_ET. New helper
+     get_realized_pl_from_alpaca_after_ts(after_iso_utc) and
+     _et_timestamp_to_utc_iso(et_timestamp) using EDT+4 offset.
+     get_realized_pl_since_reset() rerouted to timestamp path.
+     Payload dict now publishes reset_timestamp alongside reset_date.
+   Truth verified: 9 fills since 12:58 PM May 14 net +$1.50.
+   Deployed mid-day, confirmed Working Balance now reads correctly.
+
+✅ DEFECT 2 [SEVERITY: HIGH] — Buying Power shows $399,500.28, should be ~$1,001.50
+   Root cause: Dashboard read Alpaca raw data.account.buying_power
+   (the $100k paper account × 4 margin). Meaningless to a $1,000
+   simulated framework.
+   Fix shipped: Dashboard v1.9.8 → v1.9.9 + Layout A redesign
+     Buying Power = Working Balance − sum |position.market_value|.
+     Exposure also recomputed against Working Balance, not Alpaca
+     equity. Working Balance subline shrunk from 4 lines to 1.
+     New full-width Calculations card (col-4) row 2 showing 3
+     formulas side-by-side with live values. New .calc-grid /
+     .calc-cell / .calc-label / .calc-result / .calc-formula CSS.
+   Deployed mid-day, confirmed BP card matches expected math.
+
+✅ DEFECT 3 [SEVERITY: MEDIUM] — Activity log missing Price / Qty / Amount columns
+   Root cause: trade_logger.get_recent_activity() packed qty,
+   entry_price, stop_loss, take_profit, exit_price into the
+   single 'detail' text string. Columns existed in trades.db
+   but never reached data.json as separate fields.
+   Fix shipped: trade_logger.py v1.2.0 → v1.3.0 AND
+                dashboard v1.9.9 → v1.9.10 (must ship together)
+     trade_logger now publishes qty, price, amount as separate
+     fields per row. Signed amount: − for buys (cost), + for
+     sells/closes (proceeds), null for signal rows.
+     Dashboard renders 3 new columns right-aligned with color
+     coding (red negative, green positive, em-dash for signals).
+     Sum of amount column across orders+closes = exactly +$1.50
+     (matches Alpaca truth). Graceful em-dash fallback for older
+     trade_logger versions.
+   Deployed mid-day, confirmed columns rendering.
+
+✅ DEFECT 4 [SEVERITY: LOW] — Activity log Event badges blank
+   Root cause: Dashboard renderActivityLog() expected event names
+   'BRACKET_SUBMITTED', 'BUY_SIGNAL', 'SELL_SIGNAL'. trade_logger
+   publishes 'ORDER', 'CLOSE', 'BUY', 'SELL', 'HOLD'. No row matched
+   so badge column rendered blank.
+   Fix shipped: Dashboard v1.9.7 → v1.9.8
+     Rewrote event-name mapping in _renderActRows. Added 2 CSS
+     classes: .act-badge.close (slate-blue) and .act-badge.hold
+     (muted) + matching row tints.
+   Deployed mid-day, confirmed badges visible for all event types.
+
+✅ DEFECT 5 [SEVERITY: CRITICAL] — Schwab returning stale (yesterday's) bar data
+   Discovered Friday afternoon during signal review. Trader had
+   been running ~4 hours showing all symbols HOLD with frozen
+   EMA/RSI values. Diagnostic confirmed get_bars_schwab('AM') was
+   returning bars ending 2026-05-14 19:55 UTC (Thursday 3:55 PM ET
+   close) — no Friday bars at all.
+   Root cause: schwab_data.py v1.0.1 (and v1.0.0 before it) called
+   client.get_price_history with period_type=DAY + period=TEN_DAYS
+   and NO explicit start_datetime / end_datetime. Schwab's behavior
+   in this mode caps the response window at the last completed
+   trading day — today's intraday bars excluded.
+   Fix shipped: schwab_data.py v1.0.1 → v1.0.2
+     Added explicit start_datetime = now − 10 days and
+     end_datetime = now + 1 minute to the get_price_history call.
+     Removed period=TEN_DAYS (Schwab ignores period when explicit
+     start/end provided). All other parameters unchanged.
+   Verified mid-day (12:25 PM ET): after restart, all 9 symbols
+   showed live Friday EMA/RSI values consistent with TOS charts.
+   POET EMA20 dropped 19.92 → 17.97 (chart confirms breakdown to
+   $17.70). FLY 42.48 → 38.68 (chart confirms sell-off to $38.36).
+   AM 21.76 → 21.98 (chart confirms rally).
+   Lesson: this bug ran ~4 hours undetected. Trader had no
+   self-check on bar freshness. See Defect 6 below.
+
+✅ DESIGN ISSUE — Working Balance card subline unreadable
+   Resolved as part of Defect 2 fix. Subline reduced from 4 lines
+   to 1, math extracted to dedicated Calculations card (Layout A).
+
+
+==========================================================
+  CRITICAL DEFECTS — NOT YET FIXED (weekend work)
+==========================================================
+
+⚠️  DEFECT 6 [SEVERITY: HIGH] — Trader fails to detect stale Schwab bar data
+    Discovered: Fri May 15 afternoon, immediately after Defect 5
+                root-cause analysis.
+    Problem: Defect 5 (stale Schwab data) ran ~4 hours undetected.
+             Trader logged HOLD across all 9 symbols, fired startup
+             emails, uploaded data.json to S3 — every observable
+             signal said "all good" while the system was actually
+             reading yesterday's bars and blind to today's market.
+             Bug was caught by manual review of frozen EMA values,
+             not by any built-in detection.
+    Required: Bar-staleness detection in get_bars_schwab.
+              When market is open, check the last bar's timestamp
+              against wall-clock UTC. If last bar is older than
+              5.5 minutes (one 5-min bar + 30 sec buffer), fire
+              alert_error email immediately and log WARNING.
+              Bias toward false positives — alert badly rather
+              than let problem go undetected (operator directive).
+    Detection per-symbol, no aggregation, no thresholds. Halted
+    or low-volume symbol with legitimately stale bars? Still fire
+    — that context is useful to know before trading the name.
+    Edge cases handled:
+       - Market closed → skip check (legitimate staleness).
+         Use api.get_clock().is_open from Alpaca_Trader.
+       - Pre-market boundary → market_is_open == False covers it.
+       - Email storm prevention → rate-limit to one alert per
+         symbol per minute (state dict in module scope).
+    Fix location: schwab_data.py (primary) + small import bridge
+                  to email_alerter.
+    Fix shape: ~30 lines. Helper _check_bar_freshness(df, symbol,
+               market_open) called from get_bars_schwab after the
+               DataFrame is built. Module-level dict tracks last
+               alert time per symbol.
+    Scope note: NOT a Friday-afternoon ship. Weekend work, ready
+                by Mon May 18 Shake-Out final day.
+
+⚠️  DEFECT 7 [SEVERITY: HIGH] — Log + DB pollution from repeated identical scans
+    Discovered: Fri May 15 afternoon. Today's logs ran 540+ lines/hour
+                of identical HOLD scans, making it impossible to spot
+                anomalies by eye. Frozen-EMA bug (Defect 5) was visible
+                in the logs all morning but invisible under the noise.
+                Severity raised HIGH (was MEDIUM) after discovering
+                this ALSO makes the dashboard activity log display
+                INCORRECT information to the operator. See "Side
+                effect" below.
+    Problem: Every loop iteration prints + writes:
+               - scan banner (1 line, including redundant version
+                 "v2.11.9" reprinted every minute — startup banner
+                 already logged module versions block, no value
+                 in reprinting; see "Banner cleanup" below)
+               - 9 per-symbol indicator lines
+               - 1 dashboard upload line
+             = 11 lines per minute = 660 lines/hour, mostly identical.
+             Worse, trade_logger.log_signal() writes a row to
+             trades.db EVERY scan, EVERY symbol — that produced
+             855 signal rows in trades.db in a single morning.
+             Real signal changes (EMA crossovers, RSI shifts) get
+             lost in the firehose. The 9 ORDER/CLOSE rows from
+             prior days get displaced out of the 50-row activity_log
+             window in data.json.
+    Side effect — dashboard activity log shows INCORRECT info:
+             trades.db actually contains 3 ORDER + 6 CLOSE rows from
+             May 14 (verified Fri afternoon, net +$1.50, matches
+             Alpaca truth). But get_recent_activity(limit=50) sorts
+             by timestamp DESC, and after ~5 hours of trading there
+             are 800+ signal rows newer than any ORDER/CLOSE row.
+             The ORDER/CLOSE rows fall off the bottom of the 50-row
+             window.
+             From the operator's perspective the dashboard activity
+             log reports "no fills have happened" — that is
+             INCORRECT. Filtering by BKU or SOUN on the dashboard
+             returns blank (verified Fri afternoon).
+             This must be treated as a CORRECTNESS defect, not a
+             cosmetic one. Operator decisions made from a dashboard
+             that hides historical fills are decisions made on bad
+             data. This is why severity is HIGH not MEDIUM.
+    Required: "Pulse mode" — heartbeat-style logging AND DB writes.
+              If nothing material has changed since the last scan:
+                 - Console: print a single dot, no newline
+                 - trade_logger.log_signal(): SKIP the DB write
+                   entirely. Optionally a "sanity-trail" write
+                   every Nth idle scan (e.g. every 60 min) to
+                   prove trader was alive — final policy TBD.
+              When a material change occurs for a symbol:
+                 - Flush a normal full scan line for that symbol
+                 - Write one log_signal row to trades.db
+                 - Continue the heartbeat
+              Operator must always be able to confirm trader is
+              alive (dots accumulating) without scrolling through
+              repeated state. Operator must ALSO be able to look at
+              the dashboard activity log and see actual fill history
+              without being drowned in HOLD signals.
+    "Material change" definition (proposed):
+       - Signal transition (HOLD → BUY, BUY → HOLD, BUY → SELL, etc.)
+       - EMA20/EMA50 crossover proximity tightening below threshold
+         (e.g. gap < 0.1% of price, suggesting crossover imminent)
+       - RSI crossing through 70 or 30 threshold (either direction)
+       - Position quantity changes (entry, exit, partial fill)
+       - Any error / warning condition
+       - First scan after startup (always full)
+       - First scan of each new 5-min bar timestamp (always full,
+         since that's a real new data point)
+    Banner cleanup (sub-fix bundled with this defect):
+       - Per-loop scan banner currently includes "v2.11.9" — drop it
+       - Version is IDENTITY (printed once at startup), not STATE
+         (re-emitted every scan)
+       - Banner becomes: [timestamp] Market open | Equity ... |
+                          Deployed ... | Cap ... | EOD: open
+       - Even better — banner itself becomes part of the pulse:
+         only print when equity/deployed/EOD state changes
+    Fix location: Alpaca_Trader.py main scan loop + trade_logger.py
+                  log_signal gating.
+    Fix shape: ~60 lines across both files. State dict tracking
+               last-printed values per symbol. Helper
+               _is_material_change(symbol, ema_f, ema_s, rsi,
+               signal) returns bool. Heartbeat printer uses
+               sys.stdout.write('.') + flush, no logger record.
+               trade_logger.log_signal() gains an optional
+               'force_write=False' param; main loop sets True
+               only on material change. Default behavior under
+               idle scans: no DB write.
+    Scope note: Weekend work. Same priority tier as Defect 6 —
+                together they close the loop on "trader running
+                but broken" failure mode.
+                Defect 7 also resolves the side-effect activity-log
+                incorrectness automatically — once signal rows
+                stop accumulating at 855/day, ORDER/CLOSE rows
+                stay surfaced in the most-recent 50.
+
+⚠️  DEFECT 8 [SEVERITY: LOW] — Calculations card layout wrong
+    Discovered: Fri May 15 afternoon, after Defect 2 deploy review.
+    Problem: Defect 2 fix shipped with Calculations as a SEPARATE
+             full-width row 2 (Layout A), but operator had specified
+             "5 cards parallel" — all five cards in a single row.
+             Claude picked Layout A in error.
+    Required: Replace current 4-cards-row-1 + Calc-row-2 with
+              5 equal-width cards in a single row:
+                Working Balance | Buying Power | Open P&L |
+                Exposure | Calculations
+              Either restructure Calculations as a 5th compact card
+              showing the three formulas in a tighter format, or
+              rebalance card widths so all five fit comfortably
+              across desktop view. Mobile may stack — that's fine.
+    Fix location: Dashboard HTML (CSS grid + card markup).
+    Fix shape: ~20 lines of CSS + small markup reorder. No JS
+               logic changes. trade_logger / data.json unaffected.
+    Scope note: Cosmetic, no correctness impact. Weekend work,
+                ship after Defects 6 and 7.
+
+==========================================================
+  CRITICAL — FRIDAY MORNING (May 15, before market open)
+==========================================================
+
+□ Back up trades.db → trades_pre_v2.11.7.db (in case migration sneezes)
+□ Copy all 5 module files from outputs/ to Strategy_Trader folder
+□ python manage_config.py validate (confirm clean config load)
+□ python Alpaca_Trader.py (start)
+□ Confirm startup banner shows ALL FIVE module versions:
+    Alpaca_Trader.py   : v2.11.7a
+    config_loader.py   : v1.4.0
+    email_alerter.py   : v1.0.0
+    trade_logger.py    : v1.2.0
+    schwab_data.py     : v1.0.0
+□ Confirm SOD RECONCILE runs (expected: "clean start — no leftover")
+□ Confirm STARTUP email by 9:25 AM
+□ Confirm "Symbols : [9-symbol list]" line is correct
+
+==========================================================
+  CRITICAL — FRIDAY MID-DAY (May 15, live market observation)
+==========================================================
+
+□ Observe v2.11.7a in live market
+□ Watch for first BUY signal:
+   - submit_bracket_order logs SUBMITTED + order_id
+   - One loop later: reconcile resolves to FILLED
+   - Activity log shows the SUBMITTED → FILLED transition
+   - Bracket children at exact entry×0.98 (SL) / entry×1.04 (TP)
+□ Confirm no "Trail:" log lines appear
+□ Bracket TIF observation:
+   - Note Alpaca UI "Expires At" timestamp on bracket children
+   - Today's data showed children expire at 03:00:00 PM (timezone
+     unclear — confirm whether ET, PT, or UTC display)
+
+==========================================================
+  CRITICAL — FRIDAY 3:50 PM ET (first EOD lifecycle test)
+==========================================================
+
+□ At 3:50 PM ET (or T-10min on half-day), watch for:
+   "[time] EOD trigger reached (secs_to_close=600). Running flatten."
+□ Confirm EOD FLATTEN log block:
+   - "cancel_all_orders → N order(s)"
+   - For each position: "closed long Nx SYMBOL"
+   - "EOD FLATTEN: complete — N cancelled, M closed."
+□ Wait for market close + 60s grace
+□ Confirm POST-CLOSE AUDIT block:
+   - HAPPY PATH: "clean — no positions, no open orders" → exit
+   - ANOMALY PATH: lists what found, force-closes, emails alert
+□ Confirm trader exits cleanly (SHUTDOWN email arrives)
+□ Confirm get_summary() ran in log before exit
+
+==========================================================
+  CRITICAL — WEEKEND BUILD WINDOW (Sat May 16 - Sun May 17)
+==========================================================
+
+Market closed = uninterrupted build time.
+Ship final v2.11.7b or v2.11.8 by Sunday night for Mon open test.
+
+PRIORITY 1 — watchlist.json migration (carried from prior rev):
+  □ Move SYMBOLS out of code into watchlist.json
+     Format: {"active": [...], "excluded": [{symbol, reason, date}], "notes"}
+     Loaded at trader startup (Option A — deterministic per run)
+     Failure mode: trader crashes at startup if file missing/malformed
+  □ Add cmd_watchlist to manage_config.py for pre-flight verification
+  □ Add watchlist.json to config_loader REQUIRED_SCHEMA validation
+  □ Use the new mechanism to do the BKU/FLY trim (zero code change)
+  Why: structurally prevents the v2.11.6b drift bug class.
+
+PRIORITY 2 — Dashboard HTML render (NEW, picked up tonight):
+  □ Dashboard HTML still ignores new data.json fields
+  □ Render activity_log[] with status column (FILLED/CLOSED_FLATTEN/etc.)
+  □ Render eod_state banner ("EOD lockout active" when lockout=true)
+  □ Render module_versions block (small footer or hover)
+  □ This is the "Operator must TRUST what dashboard shows" requirement
+     in full. v2.11.7a publishes the data; HTML must surface it.
+
+PRIORITY 3 — trades.db reset:
+  □ Backup current trades.db → trades_pre_v2.11.7.db
+  □ Recommendation: truncate. Control Phase starts fresh anyway.
+  □ Note: v2.11.7a auto-migration already added new columns, so
+     pre-existing rows still load — but they have NULL status.
+
+PRIORITY 4 — Bracket TIF research (downgraded from critical):
+  □ v2.11.7 EOD flatten makes overnight survival moot — children
+     get cancelled before they could matter. Research is now
+     "nice to know" not "must fix."
+  □ Still worth confirming: do DAY children expire at session close
+     even if the parent position is still held? (Today's data
+     suggests YES — both BKU and SOUN brackets showed children
+     in 'canceled' status after close_position.)
+
+PRIORITY 5 — Realized math FIFO rewrite:
+  □ Replace balance-derived calculation with orders-table pairing
+  □ Match open rows (FILLED only) with close rows by symbol, FIFO
+  □ Consider adding exit_price column to orders table
+
+PRIORITY 6 — Other dashboard items:
+  □ Activity log timestamps 1hr off — verify and fix
+  □ Phantom data.json rewriter — hunt and fix
+  □ GRRR stale EMA — verify bars updating
+  □ Dashboard market_open — use client-side clock not stale data.json
+
+Deploy final bundle Sunday evening for Monday open test.
+
+==========================================================
+  CRITICAL — MONDAY (May 18) FIRST TRUE TEST
+==========================================================
+
+□ Observe rebuilt system live with all dashboard/control fixes
+□ Note any defects discovered — these become the next build queue
+□ If clean → Shake-Out exit criteria met, Control Phase starts May 19
+
+==========================================================
+  DECISIONS WITH TARGET DATES
+==========================================================
+
+DECISION                  TARGET           STATUS
+-----------------------------------------------------------
+Watchlist trim            Sat May 16       Locked: drop BKU, FLY
+                                           (3 arguments documented)
+
+Tier table v1             Sat May 23       Initial discussion DONE
+                                           Final lock requires backtest
+
+Trail mechanism           Sat May 30       Initial discussion DONE
+                                           Leaning Option 2 (ATR)
+
+Position sizing recal     Sat May 30       Depends on watchlist + tier
+                                           lock first
+
+Schwab path (A/B/C)       Weekend May 17-18  Pending
+
+Support/Resistance        Sat May 23       NEW — research item, joins
+                                           tier table conversation
+                                           See "S/R RESEARCH SCOPE"
+                                           section below
+
+S/R visualization tools   Weekend May 17-18  NEW — research item
+                                           How to see S/R for all
+                                           symbols in backtest reports
+                                           AND in ThinkorSwim
+                                           See "S/R VISUALIZATION"
+                                           section below
+
+Volume confirmation       Sat May 23       NEW (external review) —
+[EXTERNAL REVIEW]                          require vol >= 20-bar avg
+                                           at crossover. See EXTERNAL
+                                           REVIEWS section below
+
+ADX trend regime filter   Sat May 23       NEW (external review) —
+[EXTERNAL REVIEW]                          only trade when ADX > 20-25.
+                                           Skip crossovers in
+                                           congestion. See EXTERNAL
+                                           REVIEWS section below
+
+Multi-timeframe align     Sat Jun 6        NEW (external review) —
+[EXTERNAL REVIEW]                          confirm next-higher TF trend
+                                           before entry. Bigger
+                                           structural change; defer
+                                           until post-live shake.
+                                           See EXTERNAL REVIEWS
+                                           section below
+
+==========================================================
+  TIER TABLE v1 — INITIAL DISCUSSION (locked, sleep on it)
+==========================================================
+
+Price band   Initial TP   Initial SL   Implied R:R   Notes
+-----------------------------------------------------------------
+< $10        +$0.25       -$0.30       0.83:1        cheap noise floor
+$10-$20      +$0.40       -$0.40       1.00:1
+$20-$30      +$0.60       -$0.50       1.20:1
+$30-$40      +$0.75       -$0.55       1.36:1
+$40-$60      +$1.00       -$0.60       1.67:1        BKU/FLY tier (trimmed)
+> $60        +$1.50       -$0.90       1.67:1
+
+Key insight: account-level risk decouples from per-share SL distance.
+Position size cap (20% × equity) already controls dollar risk.
+Wider SLs on cheap stocks use room we already have.
+
+V2 refinement (Saturday May 23): consider ATR(14) multiples instead
+of fixed price-band offsets. ATR generalizes better.
+
+==========================================================
+  S/R RESEARCH SCOPE — for Sat May 23 discussion
+==========================================================
+
+Joins the tier table conversation. Recommendation is to lock the
+research questions tonight, do the reading and ThinkorSwim setup
+over the weekend, and have a real conversation with data on May 23.
+
+QUESTIONS TO ANSWER BEFORE THE DISCUSSION:
+
+1. Which S/R method to use?
+   - Previous-day high / low / close (PDH/PDL/PDC) — cheapest, stable
+   - Classical pivot points (PP, R1/R2, S1/S2) — deterministic formula
+   - Rolling N-day high/low — simple adaptive
+   - Recent swing highs/lows — algorithmic, more tuning
+   - Volume profile — most complex, parked
+   Recommendation: PDH/PDL/PDC + classical pivots. Cheap and standard.
+
+2. How do levels behave during the day?
+   - Pre-session levels: LOCKED at open, constant all day
+   - Adaptive levels: update bar-by-bar
+   Recommendation: pre-session only for v1. Stable and testable.
+
+3. Where do S/R levels plug into the strategy?
+   - As entry filter: don't BUY too close to resistance, too far from support
+   - As exit geometry: replace fixed 2%/4% bracket with S/R-anchored stops/targets
+   - As context-only: dashboard display, no algorithm change
+   Recommendation: START as context-only. Adds dashboard value without
+   changing the engine. Promote to filter or geometry after Control
+   Phase data shows whether current rules are missing something S/R
+   would catch.
+
+4. Conflict with tier table?
+   - Tier table sets fixed TP/SL by price band ($0.25/$0.40/$0.60 etc.)
+   - S/R-anchored exits would override those numbers
+   - Both cannot govern bracket geometry simultaneously
+   Recommendation: pick one for v1. Tier table is closer to ready
+   (data exists, just needs backtest). S/R as exit geometry is a
+   bigger swing — defer to v2.
+
+5. Does S/R help on the current 9-symbol watchlist?
+   - Today's BKU trade: bought $46.26, signal-flipped at $46.06
+   - Would S/R levels (PDH $46.50? PP $46.20?) have changed anything?
+   - SOUN trade: bought $8.41, signal-flipped at $8.51
+   - Would S/R levels have moved TP or SL meaningfully?
+   Need a backtest with S/R overlay to answer.
+
+PRE-WORK (weekend May 17-18):
+□ Pull PDH/PDL/PDC for current 9 symbols, last 30 days
+□ Compute classical pivots for same period
+□ Eyeball which trades from backtest would have been filtered
+   or had different exits if S/R rules were applied
+□ Tag any S/R level that was hit during a real trade
+
+==========================================================
+  S/R VISUALIZATION — for weekend May 17-18 setup
+==========================================================
+
+GOAL: see S/R levels for all 9 symbols (a) in backtest reports
+and (b) in ThinkorSwim during the trading day.
+
+PART A — BACKTEST REPORT OVERLAY:
+□ Extend backtest.py to compute PDH/PDL/PDC per session
+□ Add S/R horizontal lines to the per-symbol price chart in the PDF
+□ Highlight bars where price was within X cents of an S/R level
+□ Decide: PDF report, HTML report, or dashboard panel?
+□ Output should answer "did this trade respect S/R or fight it?"
+
+PART B — THINKORSWIM SETUP:
+ThinkorSwim has built-in S/R indicators. To set up:
+
+  1. Open a chart for one of the 9 symbols (e.g., GRRR)
+  2. Top menu → Studies → Add study
+  3. Recommended starter set:
+     - "Pivots" (built-in) → shows PP, R1, R2, R3, S1, S2, S3
+     - "DailyHighLow" → shows PDH and PDL as horizontal lines
+     - Optional: "VolumeProfile" for high-volume price zones
+  4. Configure each study's time aggregation:
+     - Pivots: DAILY (resets each session at the open)
+     - DailyHighLow: shows previous N days, set N=5 or 10
+  5. Save the chart configuration:
+     - Right-click chart → "Save chart style as..."
+     - Name it "StrategyTrader_SR_v1"
+     - Load this style for each of the 9 symbols
+  6. For multi-symbol monitoring:
+     - Set up a chart grid: 3×3 layout
+     - Each grid square is one of the 9 watchlist symbols
+     - Apply the saved chart style to each
+     - All 9 symbols visible with S/R levels at once
+
+ALTERNATIVE: ThinkorSwim's "Marketwatch" can show S1/R1 columns
+as a sortable list — easier than 9 charts if you only want the
+numbers, not the visuals.
+
+QUESTIONS FOR THE WEEKEND:
+□ Which ThinkorSwim chart timeframe matches the strategy?
+   Strategy uses 5-min bars → set chart to 5m
+□ Does ThinkorSwim's "Pivots" study use the same formula
+   classical pivots use? (Verify: PP = (H+L+C)/3 from prior day)
+   ANSWERED YES on 15 May 04:57 ET — TOS PivotPoints with
+   timeFrame=DAY matches classical formula. PDH+PDL+PDC visible
+   alongside PP on SBLK chart confirmed pivot math agrees.
+□ Can the saved chart style be exported/shared (in case the
+   PC is rebuilt)?
+   ANSWERED YES — PDHLC_StrategyTrader_STUDY.ts saved to
+   OneDrive\Coding Projects\Strategy_Trader\ThinkorSwim\
+   and can be re-imported via Studies → Edit Studies → Import.
+   NOTE: TOS import filter is *STUDY.ts — file must end with
+   _STUDY.ts to appear in the Load STUDY dialog.
+
+==========================================================
+  EXTERNAL REVIEWS — third-party assessments referenced
+==========================================================
+
+ALL items in this section are tagged [EXTERNAL REVIEW] in the
+DECISIONS WITH TARGET DATES table above. They are NOT v2.11.x
+build items. They are discussion candidates with target dates.
+
+------------------------------------------------------------
+REVIEW #1 — "EMA20/EMA50 + RSI Trading Strategy" (May 2026)
+File: EMA_RSI_Strategy_Review_May2026.pdf
+Source: third-party strategy evaluation, generic recipient
+Overall grade assigned: B+ — Good Foundational Structure
+------------------------------------------------------------
+
+CAVEATS — review was generic, NOT based on actual code:
+  - Assumed bi-directional (long+short); STRATEGY IS LONG-ONLY
+    since v2.11.6 — half the review's bearish rules don't apply.
+  - Recommended timeframes 15m/1h/4h/Daily; STRATEGY USES 5m.
+    Review's own dimension scorecard (Market Adaptability C+)
+    implicitly flags this — EMA crossovers on 5m bars are more
+    whipsaw-prone than on 1h or daily. Worth weighing in May 23
+    conversation.
+  - Suggested 1-2% risk per trade; STRATEGY IS ALREADY 0.4%
+    (20% sizing × 2% stop on $1,000 account). More conservative
+    than the review's recommendation.
+  - Mentioned EMA20 retest entries and EMA20 trailing stop;
+    NEITHER IS IMPLEMENTED. Trail is parked for May 30 conv.
+  - Mentioned RSI extreme partial exits (>75 / <25); NOT
+    IMPLEMENTED. Could be a future addition.
+
+WHAT THE REVIEW VALIDATED (worth referencing):
+
+  A. Risk framework graded A/A+ — confirms the 20%/40% sizing
+     and EOD flatten infrastructure is best-practice. No change.
+
+  B. Structure-aware profit targets (Improvement #6) —
+     review independently arrived at the same conclusion as
+     the May 14 evening S/R discussion. Two independent paths
+     pointing at the same refinement = stronger signal that
+     S/R-anchored exits are worth investigating May 23.
+
+  C. The 200-trade backtest gate — already satisfied by the
+     existing 815-trade Apr-May backtest report. No new work.
+
+ASSESSMENTS ADDED TO DISCUSSION QUEUE (4 items):
+
+  1. VOLUME CONFIRMATION at crossover — target Sat May 23
+     Require volume >= 20-bar SMA at the bar of the EMA cross.
+     Rationale: filter out thin/false-conviction moves that
+     produce whipsaw. Today's BKU loss (-$0.80 over 1.5h) is
+     consistent with the failure mode this filter targets.
+     Implementation: add a volume check inside compute_signal.
+     One new constant (VOLUME_LOOKBACK = 20), one comparison.
+     LOW build risk, HIGH potential edge.
+
+  2. ADX TREND REGIME FILTER — target Sat May 23
+     Only allow BUY signals when ADX(14) > 20-25. Skip
+     crossovers in ranging conditions (ADX < 20). Rationale:
+     review identified "Ranging Market Vulnerability" as
+     Weakness #3. The strategy currently has no regime check;
+     ADX is the standard tool for this.
+     Implementation: import a TA library or compute ADX
+     manually (Wilder smoothed True Range + Directional
+     Movement). MEDIUM build risk, HIGH potential edge.
+     Tradeoff: fewer trades. Need to confirm Control Phase
+     data shows ADX-filterable losses before adopting.
+
+  3. MULTI-TIMEFRAME ALIGNMENT — target Sat Jun 6 (post-live)
+     Confirm next-higher-timeframe trend before entry on the
+     5-min chart. E.g., require 15-min or 1-hour EMA20 > EMA50
+     before a 5-min BUY is allowed. Rationale: Weakness #5 in
+     the review. Counter-trend crossovers (bullish 5m during
+     bearish 1h) are not filtered.
+     Implementation: schwab_data would need to fetch 15-min
+     bars in addition to 5-min. Adds complexity. BIGGEST
+     structural change of the four. Defer until post-live so
+     we can compare with/without on real data.
+
+  4. RE-ENTRY PROTOCOL — target Sat May 30 (parked)
+     After a stop-out, no defined rule for re-entering if the
+     signal is still intact. Review Weakness #8. Currently the
+     trader will re-enter on the next fresh crossover but not
+     on a same-bar re-test. Low priority — discuss alongside
+     trail mechanism on May 30 since both touch the same
+     "what happens after an exit" question.
+
+NOT ADDED TO QUEUE (review items that don't apply):
+
+  - Bearish/short setups (long-only, structurally enforced)
+  - EMA20 retest entries (not in scope; current is close-only)
+  - EMA20 trailing stop (parked for May 30 trail decision)
+  - RSI extreme partial exits (could be added but low priority)
+  - Subjective reversal candle exits (subjective by definition;
+    not aligned with algorithmic strategy)
+  - "Codify reversal candle" Improvement #5 (same reason)
+
+REVIEW'S OVERALL READINESS RATING (with caveats):
+
+  Review said: "Ready for paper trading / simulation"
+  ACTUAL: paper trading for 2 weeks, 815-trade backtest done,
+  Control Phase starts May 19. Review's caution is conservative-
+  by-default for an unknown recipient. Your readiness is
+  higher than the review implies.
+
+  Review said: "Path to live = ADX + Volume + MTF + 200-trade BT"
+  ACTUAL: 200-trade backtest already done. ADX and Volume are
+  upside refinements, not gates. MTF is post-live. Treat as
+  candidates, not blockers.
+
+==========================================================
+  COSMETIC — DEFER, NOT BLOCKING
+==========================================================
+
+□ Dashboard v1.9.2 subtitle ("v1.8.0" text — should be v1.9.x)
+□ Banner "PAPER WEEK 2" → "SHAKEOUT"
+□ Startup-log banner mismatch (12:09 PM 14 May log showed v2.10.3
+   then v2.11.3 in next line — cosmetic, harmless, v2.11.7a logs
+   one consistent version now)
+
+==========================================================
+  CONTROL PHASE PREP (weekend May 17-18)
+==========================================================
+
+□ Document defects discovered during Shake-Out
+□ Lock the code — no non-critical changes during Control Phase
+□ Backup trades.db (trades_control_phase_start.db)
+□ Calendar reminders: 9 AM checklist, 12 PM mid-day, 4 PM EOD
+□ Confirm position sizing for Control Phase
+
+==========================================================
+  CONTROL PHASE — May 19 - May 30
+==========================================================
+
+□ Daily checklist every market morning
+□ Mid-week observation Wed May 21, Wed May 28
+□ Friday EOD log: defects, manual interventions, anomalies
+□ Hard gate: 10% profit margin across 2-week window
+□ Informational: WR >40%, R:R >1.5:1, drawdown <5%, return >0%
+□ NO code changes except critical-defect hotfixes
+
+==========================================================
+  POST-CONTROL — May 31 - Jun 1
+==========================================================
+
+□ get_summary() — confirm 10% profit margin
+□ Technical review all 6 modules
+□ Update changelogs
+□ Schwab contingency checklist update
+□ Revert SIMULATED_EQUITY override
+□ Confirm POSITION_SIZE_PCT and calc_notional
+□ Confirm live API base_url + keys
+□ Confirm $1,000 funded and settled
+□ manage_config.py validate + test
+
+==========================================================
+  GO-LIVE — Mon Jun 2
+==========================================================
+
+□ First trading day under post-PDT framework
+□ Manual review of every fill within 1 hour, first week
+
+==========================================================
+  SCHWAB PARALLEL TRACK
+==========================================================
+
+Paths A/B/C: Sequential / Parallel / Schwab-only
+Funding gates: cash-ready + deploy-live, must pass independently
+
+Schwab prep regardless of path:
+□ Confirm trade-scope OAuth (current token data-only)
+□ Document Schwab order API differences
+□ Test on Schwab paper sandbox first
+□ MAX_POSITION_SIZE = 1 share first week live
+□ KILL_SWITCH env variable
+
+==========================================================
+  PARKED — REVISIT POST-LIVE
+==========================================================
+
+— Over-cap exposure handling (auto-close vs tolerance band)
+— Run trader in AWS cloud
+— screener_import.py — Finviz CSV pipeline
+— weekly_review.py — Friday pipeline
+— Full-stack strategy variant V4
+— Differentiate Ctrl+C / q / unwind
+— Dedicated Strategy Trader email account
+— WealthCouncil website redesign
+— Streaming order updates via Alpaca websocket (replaces polling
+  in reconcile_pending_orders) — v2.12+ candidate
+
+==========================================================
+  DAILY CHECKLIST (every morning before 9 AM)
+==========================================================
+
+□ python manage_config.py validate
+□ Check Schwab token age — re-auth if >5 days warning
+□ python manage_config.py test
+□ Confirm base_url = paper-api.alpaca.markets (until Jun 2)
+□ python Alpaca_Trader.py
+□ Confirm startup banner shows all 5 module versions correctly
+□ Confirm SOD RECONCILE runs (expected: "clean start")
+□ Confirm STARTUP email by 9:25 AM
+□ Confirm banner reads correct mode
+
+==========================================================
+  EOD CHECKLIST (every market-close evening)
+==========================================================
+
+v2.11.7a CHANGE: trader now self-flattens and exits at 3:50 PM ET.
+Operator no longer types unwind/q for normal EOD.
+
+□ Confirm EOD FLATTEN log block fired at 3:50 PM ET
+□ Confirm POST-CLOSE AUDIT log block (clean or anomaly)
+□ Confirm trader exited cleanly (process gone)
+□ Confirm SHUTDOWN email received
+□ Review activity log on dashboard
+□ Note anomalies in daily log
+□ Confirm trades.db has today's entries
+□ Friday only: get_summary() + record metrics
+
+==========================================================
+  CONVERSATION CONTEXT — for next crash recovery
+==========================================================
+
+Tonight's bundle history:
+  v2.11.6  — close_position log gap + q-sleep + long-only
+  v2.11.6a — market-closed sleep also polled
+  v2.11.6b — SYMBOLS list corrected to actual 9-symbol watchlist
+  v2.11.7  — EOD/SOD lifecycle + activity log status + dashboard
+             payload extensions
+  v2.11.7a — module version tracking (caught by Ken's review;
+             "trade_logger version was not updated" — meaning
+             no mechanism existed to make stale modules visible
+             in operator log. Now structural via __version__ on
+             every module + import block in trader startup.)
+
+Today's v2.11.3 data point (post-12 PM cutover only):
+  Trade 1 — BKU buy 4 @ $46.26 (12:58) → sell 4 @ $46.06 (14:27) = -$0.80
+  Trade 2 — SOUN buy 23 @ $8.41 (13:14) → sell 23 @ $8.51 (14:58) = +$2.30
+  Net: +$1.50, 1W 1L, 50% WR, 0 brackets hit
+  Pre-12 PM trades were old engine — excluded from v2.11.3 metrics.
+
+What was decided in May 14 conversations:
+
+1. Watchlist trim — LOCKED (drop BKU, FLY), Saturday via watchlist.json
+2. Tier table v1 — DRAFTED, lock May 23 after backtest
+3. Trail design — DEFERRED to weekend May 30-31 (leaning Option 2 ATR)
+4. Critical-defects definition expanded — dashboard correctness
+   counts. Engine = does the right thing. Controls = let you know
+   it's doing the right thing. Both critical.
+5. Calendar reframed — Friday is observation, weekend is build,
+   Monday is first true test. Sun night = deploy deadline for Mon.
+6. Schedule slack confirmed — 2-3 weeks of buffer if needed.
+7. Promotion plan dates unchanged (Control May 19, Live Jun 2).
+8. CRITICAL DISCOVERY 1 — May 12 todo "Disable SELL short orders"
+   was never completed. Fixed structurally in v2.11.6.
+9. CRITICAL DISCOVERY 2 — /mnt/project/ had stale SYMBOLS list.
+   Project file is no longer reliable starting point. Fixed v2.11.6b.
+10. STRUCTURAL DECISION — watchlist.json Saturday. Prevents drift class.
+11. STRUCTURAL DECISION (May 14 late evening) — EOD flatten at 3:50 PM
+    every day. Trader exits cleanly. Operator powers down PC. SOD
+    reconcile at next startup verifies clean state. Makes the strategy
+    strictly intraday — matches what 5-min bar EMA/RSI was always
+    best at, and makes bracket overnight survival moot.
+12. STRUCTURAL DECISION — activity log statuses are SEMANTIC
+    (Option 2 from late-evening conversation), not Alpaca-raw.
+    The trader's decision is what the operator wants to see.
+13. STRUCTURAL DECISION — order status reconciliation via polling
+    (Option A), once per loop. Lag up to 60s. Acceptable for v2.11.x.
+    Streaming via websocket parked as v2.12+ candidate.
+14. PROCESS LESSON — module versions belong in the startup banner.
+    Bumping a file's header is not enough; if a deployed copy is
+    stale the operator must see it instantly. v2.11.7a structural.
+15. RESEARCH ITEMS — Support/Resistance added (May 14 late evening):
+    Discussion item for Sat May 23 (joins tier table). Five sub-
+    questions logged in S/R RESEARCH SCOPE section. Recommendation
+    is to start as context-only on dashboard, defer entry-filter
+    or exit-geometry promotion until Control Phase data exists.
+    Tier table and S/R-anchored exits conflict (both govern bracket
+    geometry); tier table is closer to ready, S/R defers to v2.
+    Visualization tooling is a separate research item for the
+    weekend (PDH/PDL/PDC backtest overlay + ThinkorSwim setup with
+    Pivots / DailyHighLow studies, saved chart style across 9
+    symbols).
+16. EXTERNAL REVIEW absorbed (May 15 very early AM):
+    EMA_RSI_Strategy_Review_May2026.pdf reviewed cover-to-cover.
+    Generic third-party assessment, not based on actual code.
+    Overall grade B+. After filtering out items that don't apply
+    (long-only mismatch, timeframe mismatch, retest/trail/RSI-
+    extreme features not implemented), 4 findings added to the
+    discussion queue tagged [EXTERNAL REVIEW]:
+      - Volume confirmation at crossover (May 23)
+      - ADX trend regime filter (May 23)
+      - Multi-timeframe alignment (Jun 6, post-live)
+      - Re-entry protocol (May 30, with trail discussion)
+    Validation: review independently identified S/R/structure-
+    aware targets as a refinement (Improvement #6) — same
+    conclusion as the May 14 evening S/R conversation.
+    Review's "ready for paper trading" caution is conservative-
+    by-default for an unknown recipient; actual readiness is
+    higher (815-trade backtest done, Control Phase starts May 19).
+17. THINKORSWIM S/R SETUP COMPLETE (May 15 early AM):
+    Pivot Points (DAY) + custom PDHLC_StrategyTrader_STUDY.ts
+    rendering on SBLK and 8 of 9 watchlist symbols. Multi_Chart_
+    May15 workspace preserves the original 4-chart layout.
+    StrategyTrader_SR_Grid workspace holds the 3x3 view (after
+    final COST→BKU + 1m→5m fixes). Custom .ts file lives at:
+      OneDrive\Coding Projects\Strategy_Trader\ThinkorSwim\
+      PDHLC_StrategyTrader_STUDY.ts
+    TOS import filter requires _STUDY.ts suffix.
+
+v2.11.7a READY TO DEPLOY in outputs/ — 5 files together.
+Deploy Friday morning. EOD flatten test runs by itself at 3:50 PM.
+
+==========================================================
+  MAY 15 SESSION ADDITIONS (mid-day, after deploy + observation)
+==========================================================
+
+18. v2.11.8 DEPLOYED Fri May 15 AM (11:10 ET):
+    Startup banner clean, SOD reconcile clean ("no leftover state"),
+    STARTUP email delivered to kensweetman@bellsouth.net. All 9
+    symbols scanning HOLD. Stable for hours, no warnings, no errors.
+    First true Shake-Out observation day in progress.
+
+19. CRITICAL DISCOVERY 3 — Working Balance shows $1,377.55,
+    should be $1,001.50.
+    Root cause: Alpaca_Trader.py publishes
+    realized_pl_since_reset = +$377.55 because RESET_DATE_ET
+    = "2026-05-14" is a DATE not a TIMESTAMP. Sums Alpaca
+    activities from midnight ET May 14 onward, so pre-12:58 PM
+    fills from prior trader versions leak in.
+    Alpaca truth: 9 fills since 12:58 PM May 14 net to +$1.50.
+
+20. CRITICAL DISCOVERY 4 — trades.db was historically incomplete.
+    Before v2.11.6 (May 14 evening) trade_logger had no
+    log_close() function. EVERY close event prior to that point
+    was invisible to the local DB. 2 BUY rows existed with NULL
+    order_id/status, 0 closes recorded for May 14's afternoon
+    sells. Going forward (v1.2.0 + v2.11.7+) closes will be
+    logged correctly, but historical data was lost.
+
+21. ONE-TIME BACKFILL EXECUTED Fri May 15 11:07 AM:
+    backfill_trades_db.py wiped trades.db and re-seeded with
+    Alpaca-exact data from 12:58 PM May 14 cutoff onward.
+    3 orders + 6 closes = 9 rows total, buys $378.47, sells
+    $379.97, net +$1.50.
+    Trader restarted cleanly against new DB. No warnings.
+    Script can be deleted; or kept in folder as audit record.
+
+22. SCOPING CLARIFIED (Fri May 15 mid-day):
+    Earlier in session Ken said "no changes outside dashboard,
+    simple change can break the infrastructure." That was scoped
+    to NOT changing things that already work in the trader.
+    It was NOT a blanket ban on touching the trader for genuine
+    defects. Each defect gets fixed where it lives:
+      - Working Balance bug lives in trader (date cutoff) →
+        Alpaca_Trader.py fix
+      - Buying Power display lives in dashboard → Dashboard fix
+      - Missing Price/Qty/Amount columns live in trade_logger →
+        trade_logger.py fix (publish as fields, not packed string)
+      - Blank event badges live in dashboard → Dashboard fix
+
+23. FRI MAY 15 OPEN DEFECTS (assigned to correct module):
+
+    | # | Defect                                | Where to fix       |
+    |---|---------------------------------------|--------------------|
+    | 1 | Working Balance shows $1,377.55       | Alpaca_Trader.py   |
+    |   | (date-only RESET cutoff)              | (date → timestamp) |
+    | 2 | Buying Power shows $399,500.28        | Dashboard          |
+    |   | (Alpaca raw, not derived)             | (derive locally)   |
+    | 3 | Activity log missing Price/Qty/Amount | trade_logger.py    |
+    |   | (data packed into 'detail' string)    | (publish columns)  |
+    | 4 | Activity log event badges blank       | Dashboard          |
+    |   | (event-name mismatch)                 | (rewrite mapping)  |
+
+24. DASHBOARD REDESIGN — Calculations card (pending decision):
+
+    Current Working Balance card has bloated 4-line subline
+    (Budget / Realized / Open / Alpaca) that is unreadable.
+    Proposal: extract the math into a new "CALCULATIONS" card
+    that shows Working Balance, Buying Power, and Exposure with
+    visible formulas. Each row is 2 lines: result on top right,
+    math inline below.
+
+    Format sketch:
+      CALCULATIONS
+
+      Working Balance                          $1,001.50
+        $1,000.00 budget + $1.50 realized + $0.00 open
+
+      Buying Power                             $1,001.50
+        $1,001.50 working balance − $0.00 deployed
+
+      Exposure                                      0.0%
+        $0.00 deployed ÷ $1,001.50 working balance  (cap 40%)
+
+    Layout decision PENDING:
+      A. Shrink 4 cards + add Calculations card (5 total)
+      B. Keep 4 cards as-is, just fix sublines (no new card)
+
+25. NEXT STEPS:
+    - Lock layout decision (A or B from item 24)
+    - Lock order of fixes (Defect 1 → 4 from item 23)
+    - First live EOD lifecycle test at 3:50 PM Fri May 15:
+      watch for eod_flatten + post_close_audit log blocks.
+      Result determines Shake-Out exit readiness.
+
+==========================================================
+  SESSION OUTCOME — FRIDAY MAY 15
+==========================================================
+
+Shipped today (in order):
+  AM  : trades.db backfill (9 rows, net +$1.50 verified)
+        Defect 4  → dashboard v1.9.7  → v1.9.8
+        Defect 1  → Alpaca_Trader     → v2.11.9
+        Defect 2  → dashboard         → v1.9.9  (+ Layout A)
+        Defect 3  → trade_logger      → v1.3.0
+                  + dashboard         → v1.9.10
+  PM  : Defect 5  → schwab_data       → v1.0.2  (LIVE 12:25 PM)
+
+Module versions in production at end of day:
+  Alpaca_Trader.py   v2.11.9
+  config_loader.py   v1.4.0
+  email_alerter.py   v1.0.0
+  trade_logger.py    v1.3.0
+  schwab_data.py     v1.0.2
+  dashboard          v1.9.10
+
+Trading outcome:
+  Sessions ran:    08:34 → 08:50 (crashed on Alpaca timeout)
+                   09:30 → 11:04 (manual stop)
+                   11:10 → 12:09 (replaced before EMA staleness found)
+                   12:14 → 12:17 (replaced for schwab_data fix)
+                   12:25 → ongoing (live data, real trading window)
+  Defect 5 cost:   ~4 hours blind to today's market (08:34 → 12:25).
+                   Crossovers that may have occurred during that
+                   window are unrecoverable — trader cannot
+                   retroactively enter positions.
+  Active window:   ~12:25 PM → 15:50 PM ET (3.5 hours), narrowed
+                   by EOD lockout at T-10min.
+  Positions:       Zero at start of session, zero at noon.
+                   Outcome of afternoon window: TBD.
+
+Pending verification (end of day Friday):
+  - First live EOD lifecycle test at 3:50 PM ET
+    Watch for: eod_flatten + post_close_audit log blocks
+    Pass = ready to assess Shake-Out exit Monday
+  - Any signals firing in the 12:25 → 15:50 window
+  - Calculations card showing correct math on live dashboard
+
+To-do for weekend (May 16-17):
+  - Defect 6 [HIGH]: bar-staleness detection (schwab_data.py)
+  - Defect 7 [HIGH]: pulse-mode log heartbeat + DB-write gating
+                     + banner cleanup (Alpaca_Trader.py +
+                     trade_logger.py). Side-effect fix: dashboard
+                     activity log will correctly show ORDER/CLOSE
+                     fill history once signal-row volume drops.
+  - Defect 8 [LOW]:  5-card parallel layout (dashboard HTML)
+  - watchlist.json migration
+  - dashboard module_versions footer
+
+==========================================================

@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-05-11T20:00:00Z",
+  "version": "1.9.0",
+  "market_open": false,
+  "account": {
+    "equity": 1000.00,
+    "buying_power": 1000.00,
+    "exposure_pct": 0.0,
+    "exposure_cap": 40.0
+  },
+  "positions": [],
+  "signals": {
+    "GRRR": { "signal": "HOLD", "ema_fast": 3.44, "ema_slow": 3.41, "rsi": 58.2, "position": 0 },
+    "LWLG": { "signal": "HOLD", "ema_fast": 1.82, "ema_slow": 1.79, "rsi": 45.1, "position": 0 },
+    "POET": { "signal": "HOLD", "ema_fast": 2.15, "ema_slow": 2.18, "rsi": 38.7, "position": 0 },
+    "BKU":  { "signal": "HOLD", "ema_fast": 31.20, "ema_slow": 31.05, "rsi": 52.4, "position": 0 },
+    "SBLK": { "signal": "HOLD", "ema_fast": 18.40, "ema_slow": 18.55, "rsi": 41.3, "position": 0 },
+    "FLY":  { "signal": "HOLD", "ema_fast": 12.80, "ema_slow": 12.75, "rsi": 61.8, "position": 0 },
+    "CYPH": { "signal": "HOLD", "ema_fast": 0.95, "ema_slow": 0.93, "rsi": 55.6, "position": 0 },
+    "LXRX": { "signal": "HOLD", "ema_fast": 4.22, "ema_slow": 4.18, "rsi": 49.3, "position": 0 },
+    "ABCL": { "signal": "HOLD", "ema_fast": 6.10, "ema_slow": 6.15, "rsi": 36.2, "position": 0 },
+    "FCEL": { "signal": "HOLD", "ema_fast": 0.78, "ema_slow": 0.76, "rsi": 62.1, "position": 0 }
+  }
+}

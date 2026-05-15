@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strategy Trader — Mindmap</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #F4F2EB;
+  --surface:   #FFFFFF;
+  --border:    #D8D5CC;
+  --border-s:  #C4C1B8;
+  --text:      #1E1D1A;
+  --muted:     #6B6860;
+  --dim:       #9B9890;
+
+  --infra:     #3C3489;
+  --infra-s:   #EEEDFe;
+  --live:      #0F6E56;
+  --live-s:    #E4F5EF;
+  --tobuild:   #854F0B;
+  --tobuild-s: #FEF0DC;
+  --docs:      #185FA5;
+  --docs-s:    #E6F1FB;
+  --risk:      #A32D2D;
+  --risk-s:    #FCEBEB;
+
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  padding: 10px 14px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ── header ── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.header-left h1 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.header-left p {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.status-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--border-s);
+  background: var(--surface);
+  color: var(--muted);
+}
+.pill.active {
+  background: var(--live);
+  color: #E4F5EF;
+  border-color: var(--live);
+}
+.pill.warn {
+  background: var(--tobuild);
+  color: var(--tobuild-s);
+  border-color: var(--tobuild);
+}
+
+/* ── main layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 1.6fr 340px;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── map panel ── */
+.map-panel {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-panel svg { display: block; width: 100%; height: 100%; max-height: 100%; }
+
+/* ── detail panel ── */
+.detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.node-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: none;
+}
+.node-card.active { display: block; }
+
+.card-head {
+  padding: 10px 14px 9px;
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-head-left h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.card-head-left .eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.card-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.badge-live    { background: var(--live-s);    color: var(--live); }
+.badge-build   { background: var(--tobuild-s); color: var(--tobuild); }
+.badge-infra   { background: var(--infra-s);   color: var(--infra); }
+.badge-docs    { background: var(--docs-s);    color: var(--docs); }
+.badge-risk    { background: var(--risk-s);    color: var(--risk); }
+
+.card-body { padding: 10px 14px; }
+
+/* rows */
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 0;
+  border-bottom: 0.5px solid #F0EDE6;
+  font-size: 11.5px;
+}
+.row:last-child { border-bottom: none; }
+.row-icon {
+  font-size: 11px;
+  width: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.row-content { flex: 1; }
+.row-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 1px;
+}
+.row-value { color: var(--text); line-height: 1.4; }
+.row-value code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  background: #F4F2EB;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--text);
+}
+.row-value .hi { color: var(--live); font-weight: 500; }
+.row-value .warn { color: var(--tobuild); font-weight: 500; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.chip {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #F4F2EB;
+  color: var(--muted);
+  border: 0.5px solid var(--border);
+}
+.chip.g { background: var(--live-s);    color: var(--live);    border-color: #9FE1CB; }
+.chip.b { background: var(--tobuild-s); color: var(--tobuild); border-color: #FAC775; }
+.chip.r { background: var(--risk-s);    color: var(--risk);    border-color: #F7C1C1; }
+
+/* metric grid */
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.metric {
+  background: #F8F7F3;
+  border: 0.5px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.metric-label {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.metric-value {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text);
+  margin-top: 2px;
+  letter-spacing: -0.01em;
+}
+.metric-value.pos { color: var(--live); }
+.metric-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* gate bars */
+.gate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border-bottom: 0.5px solid #F0EDE6;
+  font-size: 11px;
+}
+.gate:last-child { border-bottom: none; }
+.gate-label { flex: 1; color: var(--text); }
+.gate-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  width: 60px;
+  text-align: right;
+}
+.gate-bar {
+  width: 56px;
+  height: 4px;
+  background: #ECEAE3;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.gate-bar i {
+  display: block;
+  height: 100%;
+  background: var(--live);
+  border-radius: 3px;
+}
+.gate-status { font-size: 11px; width: 14px; text-align: center; }
+
+/* code block */
+.code-block {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.6;
+  background: #F4F2EB;
+  border: 0.5px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--text);
+  overflow-x: auto;
+  margin-top: 10px;
+  white-space: pre;
+}
+.code-block .dim { color: var(--dim); }
+.code-block .tbd { color: var(--tobuild); }
+.code-block .ok  { color: var(--live); }
+
+/* flow diagram */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.flow-step {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #F4F2EB;
+  border: 0.5px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+.flow-step.hi { background: var(--live-s); border-color: #9FE1CB; color: var(--live); }
+.flow-step.warn { background: var(--tobuild-s); border-color: #FAC775; color: var(--tobuild); }
+.flow-arrow { color: var(--dim); font-size: 10px; }
+
+/* section divider */
+.section-label {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  margin: 7px 0 4px;
+}
+
+/* legend row */
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--border);
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.legend-line {
+  width: 18px;
+  height: 1.5px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Strategy Trader — System Mindmap</h1>
+    <p>Updated 11 May 2026 · Ken + Claude AI · Click any node for details</p>
+  </div>
+  <div class="status-bar">
+    <span class="pill active">● PAPER</span>
+    <span class="pill">Tue May 12 start</span>
+    <span class="pill warn">Go/no-go Fri May 15</span>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- ── MAP ── -->
+<div class="map-panel">
+<svg viewBox="0 0 592 700" role="img">
+<title>Strategy Trader mindmap</title>
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="4" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+
+<!-- HUB -->
+<g id="g-hub" onclick="show('hub')" style="cursor:pointer">
+  <rect id="rect-hub" x="261" y="325" width="158" height="54" rx="10" fill="#3C3489" stroke="#26215C" stroke-width="1.5"/>
+  <text x="340" y="347" text-anchor="middle" font-size="13" font-weight="600" fill="#EEEDFE" font-family="IBM Plex Sans,sans-serif">Strategy Trader</text>
+  <text x="340" y="364" text-anchor="middle" font-size="10" fill="#AFA9EC" font-family="IBM Plex Mono,monospace">$1k · paper · 10 symbols</text>
+</g>
+
+<!-- 12: STRATEGY -->
+<line x1="340" y1="325" x2="340" y2="188" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-strategy" onclick="show('strategy')" style="cursor:pointer">
+  <rect id="rect-strategy" x="254" y="134" width="172" height="52" rx="9" fill="#185FA5" stroke="#0C447C" stroke-width="0.5"/>
+  <text x="340" y="155" text-anchor="middle" font-size="12" font-weight="500" fill="#E6F1FB" font-family="IBM Plex Sans,sans-serif">Trading strategy</text>
+  <text x="340" y="173" text-anchor="middle" font-size="10" fill="#85B7EB" font-family="IBM Plex Mono,monospace">EMA · RSI · 4 variants</text>
+</g>
+
+<!-- 1:30: BACKTEST -->
+<line x1="400" y1="336" x2="504" y2="222" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-backtest" onclick="show('backtest')" style="cursor:pointer">
+  <rect id="rect-backtest" x="456" y="168" width="162" height="52" rx="9" fill="#854F0B" stroke="#633806" stroke-width="0.5"/>
+  <text x="537" y="189" text-anchor="middle" font-size="12" font-weight="500" fill="#FAEEDA" font-family="IBM Plex Sans,sans-serif">Backtest engine</text>
+  <text x="537" y="207" text-anchor="middle" font-size="10" fill="#FAC775" font-family="IBM Plex Mono,monospace">v1.8.2 · +40.4% · 815 trades</text>
+</g>
+
+<!-- 3: DEPLOYMENT -->
+<line x1="419" y1="352" x2="524" y2="352" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-deploy" onclick="show('deploy')" style="cursor:pointer">
+  <rect id="rect-deploy" x="526" y="326" width="148" height="52" rx="9" fill="#3C3489" stroke="#26215C" stroke-width="0.5"/>
+  <text x="600" y="347" text-anchor="middle" font-size="12" font-weight="500" fill="#EEEDFE" font-family="IBM Plex Sans,sans-serif">Deployment</text>
+  <text x="600" y="365" text-anchor="middle" font-size="10" fill="#AFA9EC" font-family="IBM Plex Mono,monospace">AWS ✅ · GitHub ⏳</text>
+</g>
+
+<!-- 4:30: LIVE SITE -->
+<line x1="405" y1="368" x2="510" y2="490" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-site" onclick="show('site')" style="cursor:pointer">
+  <rect id="rect-site" x="458" y="492" width="188" height="52" rx="9" fill="#3C3489" stroke="#26215C" stroke-width="0.5"/>
+  <text x="552" y="513" text-anchor="middle" font-size="12" font-weight="500" fill="#EEEDFE" font-family="IBM Plex Sans,sans-serif">Live site</text>
+  <text x="552" y="531" text-anchor="middle" font-size="10" fill="#AFA9EC" font-family="IBM Plex Mono,monospace">sweetstrategytrader.com ✅</text>
+</g>
+
+<!-- 6: GO/NO-GO -->
+<line x1="340" y1="379" x2="340" y2="562" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-gonogo" onclick="show('gonogo')" style="cursor:pointer">
+  <rect id="rect-gonogo" x="254" y="564" width="172" height="52" rx="9" fill="#0F6E56" stroke="#085041" stroke-width="0.5"/>
+  <text x="340" y="585" text-anchor="middle" font-size="12" font-weight="500" fill="#E1F5EE" font-family="IBM Plex Sans,sans-serif">Go / no-go</text>
+  <text x="340" y="603" text-anchor="middle" font-size="10" fill="#9FE1CB" font-family="IBM Plex Mono,monospace">Fri May 15 · 4 gates</text>
+</g>
+
+<!-- 7:30: DOCS -->
+<line x1="286" y1="370" x2="184" y2="492" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-docs" onclick="show('docs')" style="cursor:pointer">
+  <rect id="rect-docs" x="28" y="492" width="172" height="52" rx="9" fill="#185FA5" stroke="#0C447C" stroke-width="0.5"/>
+  <text x="114" y="513" text-anchor="middle" font-size="12" font-weight="500" fill="#E6F1FB" font-family="IBM Plex Sans,sans-serif">Documentation</text>
+  <text x="114" y="531" text-anchor="middle" font-size="10" fill="#85B7EB" font-family="IBM Plex Mono,monospace">PLAYBOOK · ARCH · LOG</text>
+</g>
+
+<!-- 9: APIS -->
+<line x1="261" y1="352" x2="158" y2="352" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-apis" onclick="show('apis')" style="cursor:pointer">
+  <rect id="rect-apis" x="12" y="326" width="144" height="52" rx="9" fill="#0F6E56" stroke="#085041" stroke-width="0.5"/>
+  <text x="84" y="347" text-anchor="middle" font-size="12" font-weight="500" fill="#E1F5EE" font-family="IBM Plex Sans,sans-serif">Dual API</text>
+  <text x="84" y="365" text-anchor="middle" font-size="10" fill="#9FE1CB" font-family="IBM Plex Mono,monospace">Schwab · Alpaca</text>
+</g>
+
+<!-- 10:30: MODULES -->
+<line x1="272" y1="336" x2="172" y2="222" stroke="#5F5E5A" stroke-width="0.75" marker-end="url(#arr)"/>
+<g id="g-modules" onclick="show('modules')" style="cursor:pointer">
+  <rect id="rect-modules" x="12" y="168" width="168" height="52" rx="9" fill="#0F6E56" stroke="#085041" stroke-width="0.5"/>
+  <text x="96" y="189" text-anchor="middle" font-size="12" font-weight="500" fill="#E1F5EE" font-family="IBM Plex Sans,sans-serif">Python modules</text>
+  <text x="96" y="207" text-anchor="middle" font-size="10" fill="#9FE1CB" font-family="IBM Plex Mono,monospace">6 files · single resp.</text>
+</g>
+
+<!-- DASHED: SCREENER -->
+<line x1="410" y1="328" x2="537" y2="114" stroke="#5F5E5A" stroke-width="0.75" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+<g id="g-screener" onclick="show('screener')" style="cursor:pointer">
+  <rect id="rect-screener" x="456" y="62" width="162" height="52" rx="9" fill="#854F0B" stroke="#633806" stroke-width="0.5"/>
+  <text x="537" y="83" text-anchor="middle" font-size="12" font-weight="500" fill="#FAEEDA" font-family="IBM Plex Sans,sans-serif">Screener import</text>
+  <text x="537" y="101" text-anchor="middle" font-size="10" fill="#FAC775" font-family="IBM Plex Mono,monospace">Finviz → filter → backtest</text>
+</g>
+
+<!-- DASHED: WEEKLY -->
+<line x1="270" y1="328" x2="92" y2="114" stroke="#5F5E5A" stroke-width="0.75" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+<g id="g-weekly" onclick="show('weekly')" style="cursor:pointer">
+  <rect id="rect-weekly" x="12" y="62" width="160" height="52" rx="9" fill="#854F0B" stroke="#633806" stroke-width="0.5"/>
+  <text x="92" y="83" text-anchor="middle" font-size="12" font-weight="500" fill="#FAEEDA" font-family="IBM Plex Sans,sans-serif">Weekly review</text>
+  <text x="92" y="101" text-anchor="middle" font-size="10" fill="#FAC775" font-family="IBM Plex Mono,monospace">PASS/FAIL · confidence</text>
+</g>
+
+<!-- DASHED: RISK -->
+<line x1="282" y1="377" x2="122" y2="638" stroke="#5F5E5A" stroke-width="0.75" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+<g id="g-risk" onclick="show('risk')" style="cursor:pointer">
+  <rect id="rect-risk" x="12" y="640" width="160" height="52" rx="9" fill="#A32D2D" stroke="#791F1F" stroke-width="0.5"/>
+  <text x="92" y="661" text-anchor="middle" font-size="12" font-weight="500" fill="#FCEBEB" font-family="IBM Plex Sans,sans-serif">Risk controls</text>
+  <text x="92" y="679" text-anchor="middle" font-size="10" fill="#F7C1C1" font-family="IBM Plex Mono,monospace">40% cap · bracket orders</text>
+</g>
+
+<!-- DASHED: FILE STRUCTURE -->
+<line x1="398" y1="377" x2="522" y2="638" stroke="#5F5E5A" stroke-width="0.75" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+<g id="g-files" onclick="show('files')" style="cursor:pointer">
+  <rect id="rect-files" x="508" y="640" width="160" height="52" rx="9" fill="#185FA5" stroke="#0C447C" stroke-width="0.5"/>
+  <text x="588" y="661" text-anchor="middle" font-size="12" font-weight="500" fill="#E6F1FB" font-family="IBM Plex Sans,sans-serif">File structure</text>
+  <text x="588" y="679" text-anchor="middle" font-size="10" fill="#85B7EB" font-family="IBM Plex Mono,monospace">repo · scripts · docs</text>
+</g>
+
+<!-- Legend -->
+<g font-family="IBM Plex Mono,monospace" font-size="10" fill="#888780">
+  <line x1="20" y1="728" x2="38" y2="728" stroke="#5F5E5A" stroke-width="1"/>
+  <text x="42" y="732">solid = built</text>
+  <line x1="116" y1="728" x2="134" y2="728" stroke="#5F5E5A" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="138" y="732">dashed = to build</text>
+  <rect x="242" y="722" width="10" height="10" rx="2" fill="#3C3489"/>
+  <text x="256" y="732">infra</text>
+  <rect x="292" y="722" width="10" height="10" rx="2" fill="#0F6E56"/>
+  <text x="306" y="732">live</text>
+  <rect x="338" y="722" width="10" height="10" rx="2" fill="#854F0B"/>
+  <text x="352" y="732">to build</text>
+  <rect x="410" y="722" width="10" height="10" rx="2" fill="#185FA5"/>
+  <text x="424" y="732">docs</text>
+  <rect x="462" y="722" width="10" height="10" rx="2" fill="#A32D2D"/>
+  <text x="476" y="732">risk</text>
+</g>
+</svg>
+</div>
+
+<!-- ── DETAIL PANELS ── -->
+<div class="detail-panel">
+
+<!-- HUB -->
+<div class="node-card active" id="card-hub">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">System overview</div>
+      <h3>Strategy Trader</h3>
+    </div>
+    <span class="card-badge badge-live">PAPER</span>
+  </div>
+  <div class="card-body">
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Backtest return</div>
+        <div class="metric-value pos">+40.4%</div>
+        <div class="metric-sub">$1,000 → $1,404 · 38d</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Trades simulated</div>
+        <div class="metric-value">815</div>
+        <div class="metric-sub">10 symbols · 3 variants</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Paper starts</div>
+        <div class="metric-value" style="font-size:13px;margin-top:3px">Tue May 12</div>
+        <div class="metric-sub">pending Schwab API keys</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Go / no-go</div>
+        <div class="metric-value" style="font-size:13px;margin-top:3px">Fri May 15</div>
+        <div class="metric-sub">live target · June 2026</div>
+      </div>
+    </div>
+    <div class="section-label">Data flow</div>
+    <div class="flow">
+      <span class="flow-step hi">Schwab SIP</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">5-min bars</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">EMA/RSI signals</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step hi">Alpaca orders</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">bracket fills</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">trade_logger</span>
+    </div>
+    <div class="chips">
+      <span class="chip g">paper trading</span>
+      <span class="chip">$1,000 equity</span>
+      <span class="chip">10 symbols</span>
+      <span class="chip">3 active variants</span>
+      <span class="chip">20% position size</span>
+      <span class="chip">40% max exposure</span>
+    </div>
+  </div>
+</div>
+
+<!-- STRATEGY -->
+<div class="node-card" id="card-strategy">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">strategies.json</div>
+      <h3>Trading strategy — 4 variants</h3>
+    </div>
+    <span class="card-badge badge-live">LIVE</span>
+  </div>
+  <div class="card-body">
+    <div class="section-label">Signal logic</div>
+    <div class="flow">
+      <span class="flow-step">20 EMA crosses 50 EMA ↑</span>
+      <span class="flow-arrow">+</span>
+      <span class="flow-step">RSI &lt; threshold</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step hi">BUY</span>
+    </div>
+    <div class="row"><div class="row-icon">📊</div><div class="row-content">
+      <div class="row-label">V1 · Baseline</div>
+      <div class="row-value">20/50 EMA · RSI 70/30 · 2% stop<br>
+        <code>GRRR</code> <code>LWLG</code> <code>POET</code> <code>BKU</code> <code>SBLK</code></div>
+    </div></div>
+    <div class="row"><div class="row-icon">🎯</div><div class="row-content">
+      <div class="row-label">V2 · Tight RSI</div>
+      <div class="row-value">20/50 EMA · RSI 60/40 · 2% stop<br>
+        <code>FLY</code> <code>CYPH</code> <code>LXRX</code></div>
+    </div></div>
+    <div class="row"><div class="row-icon">📈</div><div class="row-content">
+      <div class="row-label">V3 · Trend filter</div>
+      <div class="row-value">20/50 EMA · RSI 70/30 · 200 EMA gate<br>
+        <code>ABCL</code> <code>FCEL</code></div>
+    </div></div>
+    <div class="row"><div class="row-icon">⚗️</div><div class="row-content">
+      <div class="row-label">V4 · Full stack</div>
+      <div class="row-value"><span class="warn">Unassigned</span> — tight RSI + 200 EMA + 1.5× ATR stop · not yet validated</div>
+    </div></div>
+    <div class="chips">
+      <span class="chip">5-min bars</span>
+      <span class="chip">RSI(14)</span>
+      <span class="chip">20% position size</span>
+      <span class="chip">2R take-profit</span>
+      <span class="chip">2% fixed stop</span>
+    </div>
+  </div>
+</div>
+
+<!-- BACKTEST -->
+<div class="node-card" id="card-backtest">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">backtest.py v1.8.2</div>
+      <h3>Backtest engine</h3>
+    </div>
+    <span class="card-badge badge-live">COMPLETE</span>
+  </div>
+  <div class="card-body">
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Total return</div>
+        <div class="metric-value pos">+40.4%</div>
+        <div class="metric-sub">Apr 1 – May 8 2026</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Win rate</div>
+        <div class="metric-value pos">51%</div>
+        <div class="metric-sub">threshold &gt; 40%</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Implied R:R</div>
+        <div class="metric-value pos">1.98:1</div>
+        <div class="metric-sub">threshold &gt; 1.5</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Max drawdown</div>
+        <div class="metric-value">−1.4%</div>
+        <div class="metric-sub">threshold &lt; 5%</div>
+      </div>
+    </div>
+    <div class="row"><div class="row-icon">📁</div><div class="row-content">
+      <div class="row-label">Outputs</div>
+      <div class="row-value"><code>Backtest_Results/trades.csv</code> · <code>signals.csv</code> · PDF report</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔢</div><div class="row-content">
+      <div class="row-label">Edge score formula</div>
+      <div class="row-value"><code>avg_return% ÷ avg_max_drawdown%</code> — used to rank symbol/variant pairs</div>
+    </div></div>
+    <div class="row"><div class="row-icon">⚠️</div><div class="row-content">
+      <div class="row-label">Caveat</div>
+      <div class="row-value"><span class="warn">SBLK</span> — 0% win rate across 7 trades. Review before live watchlist.</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- DEPLOYMENT -->
+<div class="node-card" id="card-deploy">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">AWS · GitHub · DNS</div>
+      <h3>Deployment</h3>
+    </div>
+    <span class="card-badge badge-infra">INFRA</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">S3 bucket</div>
+      <div class="row-value"><code>sweetstrategytrader.com</code> · us-east-2</div>
+    </div></div>
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">SSL certificate</div>
+      <div class="row-value">ACM · us-east-1 · Issued</div>
+    </div></div>
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">CloudFront CDN</div>
+      <div class="row-value"><code>E3MSB6WGBDJAAD</code> · live · ~$0.50/month</div>
+    </div></div>
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">DNS</div>
+      <div class="row-value">Route 53 A + AAAA · Namecheap → Route 53 NS</div>
+    </div></div>
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">IAM deploy user</div>
+      <div class="row-value"><code>Sentinel_Deployer_M16</code> · S3 write · <span class="warn">CloudFront invalidation needs policy update</span></div>
+    </div></div>
+    <div class="row"><div class="row-icon">⏳</div><div class="row-content">
+      <div class="row-label">GitHub Actions</div>
+      <div class="row-value"><code>.github/workflows/deploy.yml</code> · auto-deploy on push · to build</div>
+    </div></div>
+    <div class="section-label">Manual deploy commands</div>
+    <div class="code-block"><span class="ok">aws s3 cp</span> index.html s3://sweetstrategytrader.com/index.html \
+  --content-type "text/html" --cache-control "no-cache"
+
+<span class="ok">aws cloudfront create-invalidation</span> \
+  --distribution-id E3MSB6WGBDJAAD --paths "/*"</div>
+  </div>
+</div>
+
+<!-- LIVE SITE -->
+<div class="node-card" id="card-site">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">sweetstrategytrader.com</div>
+      <h3>Live site</h3>
+    </div>
+    <span class="card-badge badge-infra">LIVE</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">📄</div><div class="row-content">
+      <div class="row-label">Current state</div>
+      <div class="row-value">Static HTML · <code>site/index.html</code> · updated 11 May 2026</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🧭</div><div class="row-content">
+      <div class="row-label">8 nav sections</div>
+      <div class="row-value">Overview · Hypothesis · Backtest · Paper · Gate · Live · Ongoing · System</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔮</div><div class="row-content">
+      <div class="row-label">After go-live</div>
+      <div class="row-value">Fetch <code>data.json</code> from S3 · live equity · rolling win rate · active positions</div>
+    </div></div>
+    <div class="row"><div class="row-icon">⏳</div><div class="row-content">
+      <div class="row-label">To build</div>
+      <div class="row-value"><code>export_dashboard_data.py</code> — writes JSON after each session close</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- GO/NO-GO -->
+<div class="node-card" id="card-gonogo">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">Decision · Friday 16 May 2026</div>
+      <h3>Go / no-go — 4 gates</h3>
+    </div>
+    <span class="card-badge badge-live">4/4 BACKTEST</span>
+  </div>
+  <div class="card-body">
+    <div class="section-label">Paper results needed by Fri May 15 (backtest shown)</div>
+    <div class="gate">
+      <span class="gate-status">✅</span>
+      <span class="gate-label">Win rate &gt; 40%</span>
+      <div class="gate-bar"><i style="width:78%"></i></div>
+      <span class="gate-val">51% backtest</span>
+    </div>
+    <div class="gate">
+      <span class="gate-status">✅</span>
+      <span class="gate-label">Implied R:R &gt; 1.5:1</span>
+      <div class="gate-bar"><i style="width:82%"></i></div>
+      <span class="gate-val">1.98:1 backtest</span>
+    </div>
+    <div class="gate">
+      <span class="gate-status">✅</span>
+      <span class="gate-label">Max drawdown &lt; 5%</span>
+      <div class="gate-bar"><i style="width:28%"></i></div>
+      <span class="gate-val">−1.4% backtest</span>
+    </div>
+    <div class="gate">
+      <span class="gate-status">✅</span>
+      <span class="gate-label">Total return &gt; 0%</span>
+      <div class="gate-bar"><i style="width:96%"></i></div>
+      <span class="gate-val">+40.4% backtest</span>
+    </div>
+    <div class="chips">
+      <span class="chip b">paper May 12–15</span>
+      <span class="chip">decision May 15</span>
+      <span class="chip g">live target June 2026</span>
+      <span class="chip">$1,000 live account</span>
+    </div>
+  </div>
+</div>
+
+<!-- DOCS -->
+<div class="node-card" id="card-docs">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">docs/</div>
+      <h3>Documentation — 3 living docs</h3>
+    </div>
+    <span class="card-badge badge-docs">DOCS</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">📋</div><div class="row-content">
+      <div class="row-label">PLAYBOOK.md</div>
+      <div class="row-value">Weekly operating procedure — Friday screener → backtest → review → decision → Saturday re-auth</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🏗️</div><div class="row-content">
+      <div class="row-label">ARCHITECTURE.md</div>
+      <div class="row-value">System design + full data flow · module responsibilities · API boundaries</div>
+    </div></div>
+    <div class="row"><div class="row-icon">📝</div><div class="row-content">
+      <div class="row-label">DECISIONS.md</div>
+      <div class="row-value">Why Schwab over Alpaca for data · why bracket orders · why 20% position size · all key choices with rationale</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- APIS -->
+<div class="node-card" id="card-apis">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">Data · Execution</div>
+      <h3>Dual API architecture</h3>
+    </div>
+    <span class="card-badge badge-live">LIVE</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">📡</div><div class="row-content">
+      <div class="row-label">Schwab — data only</div>
+      <div class="row-value">SIP consolidated tape · 100% market volume · <code>schwab-py</code> library · 7-day refresh token · re-auth Saturdays · <span class="warn">API keys pending for paper</span></div>
+    </div></div>
+    <div class="row"><div class="row-icon">⚡</div><div class="row-content">
+      <div class="row-label">Alpaca — execution only</div>
+      <div class="row-value">Bracket orders · paper sandbox now → <code>api.alpaca.markets</code> after May 15 · fractional shares off</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔑</div><div class="row-content">
+      <div class="row-label">Token management</div>
+      <div class="row-value"><code>schwab_data.py</code> watches token expiry · warns at startup if &lt; 2 days remaining · manual re-auth Saturday</div>
+    </div></div>
+    <div class="section-label">Why separate APIs?</div>
+    <div class="row"><div class="row-icon">💡</div><div class="row-content">
+      <div class="row-label">Design decision</div>
+      <div class="row-value">Alpaca IEX feed = 15% volume sample. Schwab SIP = 100%. Better data → better signals. Execution stays with Alpaca for reliability and bracket order support.</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- MODULES -->
+<div class="node-card" id="card-modules">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">6 files · single responsibility</div>
+      <h3>Python modules</h3>
+    </div>
+    <span class="card-badge badge-live">BUILT</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">🔄</div><div class="row-content">
+      <div class="row-label">Alpaca_Trader.py</div>
+      <div class="row-value">Main trading loop · signal generation · order execution · exposure cap · graceful shutdown (<code>Ctrl+C → unwind_all_positions()</code>)</div>
+    </div></div>
+    <div class="row"><div class="row-icon">📡</div><div class="row-content">
+      <div class="row-label">schwab_data.py</div>
+      <div class="row-value">SIP bar fetcher · 5-min OHLCV · 7-day token lifecycle · expiry watchdog</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔐</div><div class="row-content">
+      <div class="row-label">config_loader.py</div>
+      <div class="row-value">Encrypted settings · redacting logger (API keys never appear in logs)</div>
+    </div></div>
+    <div class="row"><div class="row-icon">📧</div><div class="row-content">
+      <div class="row-label">email_alerter.py</div>
+      <div class="row-value">HTML notifications via Gmail SMTP · BUY · SELL · ERROR · STARTUP · SHUTDOWN</div>
+    </div></div>
+    <div class="row"><div class="row-icon">💾</div><div class="row-content">
+      <div class="row-label">trade_logger.py</div>
+      <div class="row-value">Append-only CSV + SQLite · <code>get_summary()</code> used for go/no-go scoring</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🛠️</div><div class="row-content">
+      <div class="row-label">manage_config.py</div>
+      <div class="row-value">CLI tool · <code>validate</code> · <code>rotate</code> · <code>dump --safe</code> · run before each live session</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- SCREENER -->
+<div class="node-card" id="card-screener">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">scripts/screener_import.py · to build</div>
+      <h3>Screener import</h3>
+    </div>
+    <span class="card-badge badge-build">TO BUILD</span>
+  </div>
+  <div class="card-body">
+    <div class="section-label">Planned pipeline</div>
+    <div class="flow">
+      <span class="flow-step warn">Finviz CSV</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">filter criteria</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">backtest each sym</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step warn">recommendation</span>
+    </div>
+    <div class="row"><div class="row-icon">⏰</div><div class="row-content">
+      <div class="row-label">Trigger</div>
+      <div class="row-value">Friday 4PM ET — run after market close before weekly review</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔍</div><div class="row-content">
+      <div class="row-label">Filter criteria</div>
+      <div class="row-value">Avg volume &gt; 2,000 · Price &lt; $40 · 13-week return &gt; +50%</div>
+    </div></div>
+    <div class="row"><div class="row-icon">📤</div><div class="row-content">
+      <div class="row-label">Output</div>
+      <div class="row-value">Ranked symbol list with edge scores → feeds into <code>strategies.json</code> candidates</div>
+    </div></div>
+    <div class="chips">
+      <span class="chip b">screener_import.py</span>
+      <span class="chip b">not started</span>
+    </div>
+  </div>
+</div>
+
+<!-- WEEKLY -->
+<div class="node-card" id="card-weekly">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">scripts/weekly_review.py · to build</div>
+      <h3>Weekly review</h3>
+    </div>
+    <span class="card-badge badge-build">TO BUILD</span>
+  </div>
+  <div class="card-body">
+    <div class="section-label">Planned pipeline — runs every Monday 18:00 ET</div>
+    <div class="flow">
+      <span class="flow-step warn">trade_logger</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">score 4 gates</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">PASS / FAIL</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step warn">recommendation</span>
+    </div>
+    <div class="row"><div class="row-icon">✅</div><div class="row-content">
+      <div class="row-label">PASS outcome</div>
+      <div class="row-value">Keep current strategies · update watchlist · carry forward</div>
+    </div></div>
+    <div class="row"><div class="row-icon">❌</div><div class="row-content">
+      <div class="row-label">FAIL outcome</div>
+      <div class="row-value">Test alternative strategy variants · reduce position size · or revert to paper</div>
+    </div></div>
+    <div class="row"><div class="row-icon">📊</div><div class="row-content">
+      <div class="row-label">Outputs</div>
+      <div class="row-value">Confidence score · strategy recommendation · updated <code>data.json</code> for live site</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔴</div><div class="row-content">
+      <div class="row-label">Kill switch</div>
+      <div class="row-value">If trailing 4-week drawdown &gt; 5% → system halts · reverts to paper automatically</div>
+    </div></div>
+    <div class="chips">
+      <span class="chip b">weekly_review.py</span>
+      <span class="chip b">not started</span>
+    </div>
+  </div>
+</div>
+
+<!-- RISK -->
+<div class="node-card" id="card-risk">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">Alpaca_Trader.py</div>
+      <h3>Risk controls</h3>
+    </div>
+    <span class="card-badge badge-risk">RISK</span>
+  </div>
+  <div class="card-body">
+    <div class="row"><div class="row-icon">🔢</div><div class="row-content">
+      <div class="row-label">Position sizing</div>
+      <div class="row-value">20% of account equity per trade · max 2 simultaneous positions · 40% total exposure cap</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🛑</div><div class="row-content">
+      <div class="row-label">Stop-loss</div>
+      <div class="row-value">2% fixed stop from entry price · submitted as bracket order leg at entry time</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🎯</div><div class="row-content">
+      <div class="row-label">Take-profit</div>
+      <div class="row-value">2R target (2× the risk) · also submitted as bracket order leg</div>
+    </div></div>
+    <div class="row"><div class="row-icon">🔒</div><div class="row-content">
+      <div class="row-label">Exposure gate</div>
+      <div class="row-value">No new order fires if deployed notional ≥ 40% equity — checked before every signal</div>
+    </div></div>
+    <div class="row"><div class="row-icon">⏹️</div><div class="row-content">
+      <div class="row-label">Graceful shutdown</div>
+      <div class="row-value"><code>Ctrl+C</code> → <code>unwind_all_positions()</code> → market orders close all open legs · SHUTDOWN email sent</div>
+    </div></div>
+    <div class="row"><div class="row-icon">☠️</div><div class="row-content">
+      <div class="row-label">Weekly kill switch</div>
+      <div class="row-value">Trailing 4-week drawdown &gt; 5% → halt and revert to paper (via weekly_review.py)</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- FILES -->
+<div class="node-card" id="card-files">
+  <div class="card-head">
+    <div class="card-head-left">
+      <div class="eyebrow">Repository layout</div>
+      <h3>File structure</h3>
+    </div>
+    <span class="card-badge badge-docs">REPO</span>
+  </div>
+  <div class="card-body">
+<div class="code-block"><span class="ok">Strategy_Trader/</span>
+├── <span class="ok">Alpaca_Trader.py</span>        <span class="dim"># main loop</span>
+├── <span class="ok">schwab_data.py</span>          <span class="dim"># SIP data feed</span>
+├── <span class="ok">config_loader.py</span>        <span class="dim"># encrypted config</span>
+├── <span class="ok">email_alerter.py</span>        <span class="dim"># HTML alerts</span>
+├── <span class="ok">trade_logger.py</span>         <span class="dim"># CSV + SQLite</span>
+├── <span class="ok">manage_config.py</span>        <span class="dim"># CLI tool</span>
+├── <span class="ok">backtest.py</span>             <span class="dim"># v1.8.2</span>
+├── <span class="ok">strategies.json</span>         <span class="dim"># 4 variants</span>
+├── <span class="ok">requirements.txt</span>
+├── scripts/
+│   ├── <span class="tbd">screener_import.py</span>  <span class="dim">← TBD</span>
+│   ├── <span class="tbd">weekly_review.py</span>    <span class="dim">← TBD</span>
+│   └── <span class="tbd">export_dashboard_data.py</span> <span class="dim">← TBD</span>
+├── Backtest_Results/
+│   ├── <span class="ok">trades.csv</span>
+│   ├── <span class="ok">signals.csv</span>
+│   └── <span class="ok">report.pdf</span>
+├── logs/
+├── docs/
+│   ├── <span class="ok">PLAYBOOK.md</span>
+│   ├── <span class="ok">ARCHITECTURE.md</span>
+│   └── <span class="ok">DECISIONS.md</span>
+├── site/
+│   └── <span class="ok">index.html</span>           <span class="dim"># sweetstrategytrader.com</span>
+└── .github/workflows/
+    └── <span class="tbd">deploy.yml</span>          <span class="dim">← TBD</span></div>
+  </div>
+</div>
+
+</div><!-- end detail-panel -->
+</div><!-- end layout -->
+
+<script>
+function show(id) {
+  // Clear any auto-rotate when user clicks
+  if (window._rotateTimer) { clearInterval(window._rotateTimer); window._rotateTimer = null; }
+  _activate(id);
+}
+
+function _activate(id) {
+  document.querySelectorAll('.node-card').forEach(c => c.classList.remove('active'));
+  // highlight cleared via rect glow below
+  const card = document.getElementById('card-' + id);
+  if (card) { card.classList.add('active'); card.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+
+  // Highlight active node using SVG glow filter on the <g> group
+  document.querySelectorAll('[id^="g-"]').forEach(g => {
+    g.removeAttribute('filter');
+    g.style.opacity = '0.75';
+  });
+  const gEl = document.getElementById('g-' + id);
+  if (gEl) {
+    gEl.setAttribute('filter', 'url(#glow)');
+    gEl.style.opacity = '1';
+  }
+}
+
+// Auto-rotate through all nodes randomly
+const _nodes = ['hub','strategy','backtest','deploy','site','gonogo','docs','apis','modules','screener','weekly','risk','files'];
+let _lastIdx = -1;
+
+function _nextRandom() {
+  let idx;
+  do { idx = Math.floor(Math.random() * _nodes.length); } while (idx === _lastIdx);
+  _lastIdx = idx;
+  return _nodes[idx];
+}
+
+function _startRotate() {
+  window._rotateTimer = setInterval(() => {
+    _activate(_nextRandom());
+  }, 5000);
+}
+
+// Start auto-rotate after 2s, pause on user interaction, resume after 10s idle
+_activate('hub');
+setTimeout(_startRotate, 2000);
+
+document.querySelector('.map-panel').addEventListener('click', () => {
+  if (window._rotateTimer) { clearInterval(window._rotateTimer); window._rotateTimer = null; }
+  clearTimeout(window._idleTimer);
+  window._idleTimer = setTimeout(_startRotate, 10000);
+});
+</script>
+</body>
+</html>

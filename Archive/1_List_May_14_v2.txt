@@ -1,0 +1,378 @@
+==========================================================
+  STRATEGY TRADER — TODO LIST
+  Updated: 14 May 2026, evening (post-conversation rev)
+==========================================================
+
+UPDATE PROTOCOL: this list is rewritten after every completed task.
+Crashes cost us context — the list is the source of truth.
+
+==========================================================
+  PROMOTION PLAN  (revised 14 May evening)
+==========================================================
+
+  PHASE 1 — SHAKE-OUT          : May 13 - May 18  (extended, +1 weekend)
+  PHASE 2 — CONTROL PHASE      : May 19 - May 30  (2 weeks, unchanged)
+  PHASE 3 — LIVE PROMOTION     : June 2           (unchanged)
+
+  NOTE: original plan held. Schedule has 2-3 weeks of fluff if needed
+        (Control Phase could push to May 26, Live to June 9 or 16).
+        PDT rule retires June 4 — soft enabler, not a hard date.
+
+==========================================================
+  WORK BUCKETS — new framing (14 May evening)
+==========================================================
+
+CRITICAL DEFECTS (must ship before Mon May 19 Control Phase start):
+  Engine correctness + dashboard/controls correctness.
+  Operator must be able to TRUST what the dashboard shows.
+
+DECISIONS WITH TARGET DATES (deliberate, not rushed):
+  Strategy refinements. System works without them — they're upgrades.
+
+COSMETIC (parked, not blocking):
+  Banner text, subtitle versions, label tweaks.
+
+==========================================================
+  CRITICAL — TONIGHT (Thu May 14 evening, ~2hr)
+==========================================================
+
+✅ v2.11.6 bundle SHIPPED (May 14 evening):
+  ✅ close_position() → trade_logger gap
+     new log_close() in trade_logger.py
+     unwind_all_positions now logs each close before submitting
+     close_long_position helper logs signal-flip closes
+  ✅ q-interrupts-sleep bug (post-scan sleep path)
+     replaced time.sleep(60) with 1-sec polled loop
+     worst-case wait after q+Enter now 1 second
+  ✅ BONUS — Long-only enforcement (discovered tonight)
+     Three short-order paths closed:
+       1. SELL on flat = no-op (was: submitted short order)
+       2. SELL with smaller position than notional = no overshoot
+          (new close_long_position uses api.close_position, can't oversell)
+       3. BUY-when-short flip = structurally impossible now
+     New check_for_unexpected_shorts() tripwire monitor
+  ✅ Deployed to Trading folder, trader restarted, confirmed running
+
+✅ v2.11.6a HOTFIX (observed at first startup):
+     First startup log showed "Market closed. Sleeping 60s..." which
+     revealed the market-closed branch used the un-patched
+     time.sleep(60). Applied the same polled-sleep pattern there.
+     Now q+Enter responds within 1 second in BOTH branches.
+
+✅ v2.11.6b SYMBOL LIST FIX (discovered post-startup):
+     Dashboard banner showed 9 symbols (GRRR/BKU/FLY/POET/SBLK/
+     SAN/PMT/AM/SOUN); deployed Alpaca_Trader.py had a stale
+     10-symbol list (LWLG/CYPH/LXRX/ABCL/FCEL etc.).
+     Root cause: /mnt/project/ source file was an old snapshot —
+     my patch preserved its (already wrong) list. Real running
+     watchlist was different.
+     Fix: SYMBOLS replaced with the actual 9-symbol list. BKU and
+     FLY remain pending the watchlist-trim decision (Sat May 16).
+  □ Deploy v2.11.6b (re-copy Alpaca_Trader.py, restart)
+  □ Confirm log shows "Strategy Trader v2.11.6b starting up"
+  □ Confirm "Symbols : ['GRRR', 'BKU', 'FLY', 'POET', 'SBLK',
+                          'SAN', 'PMT', 'AM', 'SOUN']" line
+
+==========================================================
+  TODAY'S V2.11.3 DATA POINT (post-12 PM cutover only)
+==========================================================
+
+Pre-12 PM trades were OLD ENGINE — different watchlist, different
+code, possibly different parameters. NOT included in v2.11.3 metrics.
+
+Real v2.11.3 trades (12:09 PM deploy onward):
+
+  Trade 1 — BKU
+    12:58 BUY 4 @ $46.26
+    14:27 manual SELL 4 @ $46.06 (signal-driven via API)
+    Result: -$0.20/share × 4 = -$0.80
+    Bracket: SL $45.33 / TP $48.11 — neither hit
+
+  Trade 2 — SOUN
+    13:14 BUY 23 @ $8.41
+    14:58 SELL 23 @ $8.51 (signal-driven via API)
+    Result: +$0.10/share × 23 = +$2.30
+    Bracket: SL $8.24 / TP $8.74 — neither hit
+
+  Day total: +$1.50 net, 1W 1L, 50% win rate
+  Account impact: +0.15% on $1,000 working balance
+  Brackets hit: 0/2 (both closed by signal flip before TP/SL)
+
+  Dashboard confirms: Realized +$1.50, Working balance $1,001.50
+
+  Key observation: bracket TPs not hit means today's data does not
+  validate the tier-table hypothesis directly. SOUN +$0.10/share over
+  ~1h 44m would suggest TP at +$0.25 (cheap-tier proposed value)
+  might have filled. BKU -$0.20/share over ~1h 29m suggests the
+  position was working against it well before any TP could fire.
+
+==========================================================
+  CRITICAL — FRIDAY (May 15, live market day)
+==========================================================
+
+□ Observe v2.11.6 in live market
+□ Bracket TIF research:
+   confirm DAY vs GTC behavior — do children cancel at EOD?
+   if yes and that's wrong, fix and ship as v2.11.7
+□ Watch for first BUY signal — verify bracket children at exact
+   entry×0.98 (SL) and entry×1.04 (TP) in Alpaca UI
+□ Confirm no "Trail:" log lines appear (trail disabled correctly)
+□ EOD: run get_summary(), note metrics as informational baseline
+
+==========================================================
+  CRITICAL — WEEKEND BUILD WINDOW (Sat May 16 - Sun May 17)
+==========================================================
+
+Market closed = uninterrupted build time.
+Ship final v2.11.7 by Sunday night for Monday open test.
+
+PRIORITY 1 — watchlist.json migration (NEW, locked tonight):
+  □ Move SYMBOLS out of code into watchlist.json
+     Format: {"active": [...], "excluded": [{symbol, reason, date}], "notes"}
+     Loaded at trader startup (Option A — deterministic per run)
+     Failure mode: trader crashes at startup if file missing/malformed
+  □ Add cmd_watchlist to manage_config.py for pre-flight verification
+  □ Add watchlist.json to config_loader REQUIRED_SCHEMA validation
+  □ Use the new mechanism to do the BKU/FLY trim (zero code change)
+  Why: structurally prevents tonight's v2.11.6b drift bug.
+  Source of truth for "what we trade today" lives in exactly one place.
+
+PRIORITY 2 — trades.db reset before Control Phase:
+  □ Backup current trades.db → trades_pre_v2.11.7.db
+  □ Decide: truncate fresh OR timestamp-filter pre-v2.11.6 rows
+  □ Pre-v2.11.6 rows have missing closes (gap fixed in tonight's v2.11.6)
+  □ Pre-12-PM May 14 rows are from OLD ENGINE — not v2.11.3 data
+  Recommendation: truncate. Control Phase starts fresh anyway.
+
+PRIORITY 3 — bracket TIF research:
+  □ Confirm DAY vs GTC bracket child behavior
+  □ Do children cancel at EOD? Should they?
+  □ Fix if needed
+
+PRIORITY 4 — Realized math FIFO rewrite:
+  □ Replace balance-derived calculation with orders-table pairing
+  □ Match open rows (buy/sell) with close rows by symbol, FIFO
+  □ Consider adding exit_price column (schema migration)
+
+PRIORITY 5 — other items:
+  □ Activity log timestamps 1hr off — verify and fix
+  □ Phantom data.json rewriter — hunt and fix
+  □ GRRR stale EMA — verify bars updating
+  □ Dashboard market_open — use client-side clock not stale data.json
+
+Deploy final v2.11.7 Sunday evening for Monday open test.
+
+==========================================================
+  CRITICAL — MONDAY (May 18) FIRST TRUE TEST
+==========================================================
+
+□ Observe rebuilt system live with all dashboard/control fixes
+□ Note any defects discovered — these become the next build queue
+□ If clean → Shake-Out exit criteria met, Control Phase starts May 19
+
+==========================================================
+  DECISIONS WITH TARGET DATES
+==========================================================
+
+DECISION                  TARGET           STATUS
+-----------------------------------------------------------
+Watchlist trim            Sat May 16       Locked: drop BKU, FLY
+                                           (3 arguments documented above)
+
+Tier table v1             Sat May 23       Initial discussion DONE
+                                           (asymmetric SL/TP table proposed)
+                                           Final lock requires backtest
+
+Trail mechanism           Sat May 30       Initial discussion DONE
+                                           Three options on table:
+                                             1. Percent-based (simple, fast)
+                                             2. ATR-based (right answer, more work)
+                                             3. Chandelier exit (defer post-live)
+                                           Leaning Option 2 given schedule slack
+
+Position sizing recal     Sat May 30       Depends on watchlist + tier lock first
+                                           Current 20%/40% calibrated for old
+                                           watchlist; trimmed list may want 3-4
+                                           concurrent positions instead of 2
+
+Schwab path (A/B/C)       Weekend May 17-18  Pending
+
+==========================================================
+  TIER TABLE v1 — INITIAL DISCUSSION (locked tonight, sleep on it)
+==========================================================
+
+Price band   Initial TP   Initial SL   Implied R:R   Notes
+-----------------------------------------------------------------
+< $10        +$0.25       -$0.30       0.83:1        cheap noise floor
+$10-$20      +$0.40       -$0.40       1.00:1
+$20-$30      +$0.60       -$0.50       1.20:1
+$30-$40      +$0.75       -$0.55       1.36:1
+$40-$60      +$1.00       -$0.60       1.67:1        BKU/FLY tier (trimmed)
+> $60        +$1.50       -$0.90       1.67:1
+
+Key insight: account-level risk decouples from per-share SL distance.
+Position size cap (20% × equity) already controls dollar risk.
+Wider SLs on cheap stocks use room we already have.
+
+V2 refinement (Saturday May 23): consider ATR(14) multiples instead
+of fixed price-band offsets. ATR generalizes better — same rule works
+whether SBLK is at $25 or $35.
+
+==========================================================
+  COSMETIC — DEFER, NOT BLOCKING
+==========================================================
+
+□ Dashboard v1.9.2 subtitle ("v1.8.0" text)
+□ Banner "PAPER WEEK 2" → "SHAKEOUT"
+
+==========================================================
+  CONTROL PHASE PREP (weekend May 17-18)
+==========================================================
+
+□ Document defects discovered during Shake-Out
+□ Lock the code — no non-critical changes during Control Phase
+□ Backup trades.db (trades_control_phase_start.db)
+□ Calendar reminders: 9 AM checklist, 12 PM mid-day, 4 PM EOD
+□ Confirm position sizing for Control Phase
+
+==========================================================
+  CONTROL PHASE — May 19 - May 30
+==========================================================
+
+□ Daily checklist every market morning
+□ Mid-week observation Wed May 21, Wed May 28
+□ Friday EOD log: defects, manual interventions, anomalies
+□ Hard gate: 10% profit margin across 2-week window
+□ Informational: WR >40%, R:R >1.5:1, drawdown <5%, return >0%
+□ NO code changes except critical-defect hotfixes
+
+==========================================================
+  POST-CONTROL — May 31 - Jun 1
+==========================================================
+
+□ get_summary() — confirm 10% profit margin
+□ Technical review all 6 modules
+□ Update changelogs
+□ Schwab contingency checklist update
+□ Revert SIMULATED_EQUITY override
+□ Confirm POSITION_SIZE_PCT and calc_notional
+□ Confirm live API base_url + keys
+□ Confirm $1,000 funded and settled
+□ manage_config.py validate + test
+
+==========================================================
+  GO-LIVE — Mon Jun 2
+==========================================================
+
+□ First trading day under post-PDT framework
+□ Manual review of every fill within 1 hour, first week
+
+==========================================================
+  SCHWAB PARALLEL TRACK
+==========================================================
+
+(unchanged from previous version — pick path weekend May 17-18)
+
+Paths A/B/C: Sequential / Parallel / Schwab-only
+Funding gates: cash-ready + deploy-live, must pass independently
+
+Schwab prep regardless of path:
+□ Confirm trade-scope OAuth (current token data-only)
+□ Document Schwab order API differences
+□ Test on Schwab paper sandbox first
+□ MAX_POSITION_SIZE = 1 share first week live
+□ KILL_SWITCH env variable
+
+==========================================================
+  PARKED — REVISIT POST-LIVE
+==========================================================
+
+(unchanged from previous version)
+
+— Over-cap exposure handling (auto-close vs tolerance band)
+— Run trader in AWS cloud
+— screener_import.py — Finviz CSV pipeline
+— weekly_review.py — Friday pipeline
+— Full-stack strategy variant V4
+— Differentiate Ctrl+C / q / unwind
+— Dedicated Strategy Trader email account
+— WealthCouncil website redesign
+
+==========================================================
+  DAILY CHECKLIST (every morning before 9 AM)
+==========================================================
+
+□ python manage_config.py validate
+□ Check Schwab token age — re-auth if >5 days warning
+□ python manage_config.py test
+□ Confirm base_url = paper-api.alpaca.markets (until Jun 2)
+□ python Alpaca_Trader.py
+□ Confirm STARTUP email by 9:25 AM in "Trader" folder
+□ Confirm banner reads correct mode
+
+==========================================================
+  EOD CHECKLIST (every market-close evening)
+==========================================================
+
+□ Trader stopped cleanly (q for overnight, unwind for flat)
+□ SHUTDOWN email received
+□ Review activity log on dashboard
+□ Note anomalies in daily log
+□ Confirm trades.db has today's entries
+□ Friday only: get_summary() + record metrics
+
+==========================================================
+  CONVERSATION CONTEXT — for next crash recovery
+==========================================================
+
+What was decided in today's late-afternoon conversation (May 14):
+
+1. Watchlist trim — LOCKED (drop BKU, FLY) — will be done via
+   watchlist.json edit Saturday, no code change needed
+2. Tier table v1 — DRAFTED (asymmetric, sleeping on it, lock May 23)
+3. Trail design — DEFERRED to weekend May 30-31 (leaning Option 2 ATR)
+4. Critical-defects definition expanded — now includes dashboard
+   correctness, not just order engine. Engine = does the right thing.
+   Controls = let you know it's doing the right thing. Both critical.
+5. Calendar reframed — Friday is observation, weekend is build,
+   Monday is first true test. Sun night = deploy deadline for Mon test.
+6. Schedule slack confirmed — 2-3 weeks of buffer if needed.
+7. Promotion plan dates unchanged (Control May 19, Live Jun 2) but
+   can slip up to 2 weeks without breaking anything external.
+8. CRITICAL DISCOVERY 1 — May 12 todo item "Disable SELL short orders"
+   was never completed. Code at Alpaca_Trader.py:730 had condition
+   `signal == "SELL" and position >= 0` which would submit short
+   orders on flat positions. Also: oversized SELL on small position
+   would overshoot into short. Both fixed structurally in v2.11.6
+   via new close_long_position() helper using api.close_position
+   (server-side sized, can't overshoot).
+9. CRITICAL DISCOVERY 2 — /mnt/project/Alpaca_Trader.py had a STALE
+   SYMBOLS list (10 symbols including LWLG/CYPH/LXRX/ABCL/FCEL) that
+   did not match the actual running watchlist (9 symbols: GRRR/BKU/
+   FLY/POET/SBLK/SAN/PMT/AM/SOUN). Project file is no longer a
+   reliable starting point. Deployed file in Strategy_Trader folder
+   is now the true latest. Fixed in v2.11.6b.
+10. STRUCTURAL DECISION — Move SYMBOLS from code to watchlist.json
+    Saturday. Prevents drift class of bugs. Configuration changes
+    (which symbols to scan) decoupled from code deployment.
+
+TONIGHT'S PATCH HISTORY:
+  v2.11.6  — close_position logging gap + q-sleep + long-only enforcement
+  v2.11.6a — market-closed sleep also polled (q exits in 1s either branch)
+  v2.11.6b — SYMBOLS list corrected to actual 9-symbol watchlist
+
+TODAY'S V2.11.3 DATA POINT (post-12 PM cutover only):
+  Trade 1 — BKU buy 4 @ $46.26 (12:58) → sell 4 @ $46.06 (14:27) = -$0.80
+  Trade 2 — SOUN buy 23 @ $8.41 (13:14) → sell 23 @ $8.51 (14:58) = +$2.30
+  Net: +$1.50, 1W 1L, 50% WR, 0 brackets hit
+  Pre-12 PM trades were old engine — excluded from v2.11.3 metrics.
+
+BKU trade earlier today (now reframed as old-engine): bought 4 @ $46.26,
+manually closed 4 @ $46.06, loss $0.80 total (0.08% of account). The
+v2.11.3 BKU trade IS the same trade — that one was post-12 PM.
+Daily range argument still stands: BKU's $0.85 daily range cannot
+support $1.85 bracket TP geometry.
+
+v2.11.6b READY TO DEPLOY in outputs. Deploy Friday morning.
+
+==========================================================
