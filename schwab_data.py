@@ -58,7 +58,7 @@ Changelog:
 ===============================================================
 """
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 import json
 import logging
@@ -342,6 +342,7 @@ def get_bars_schwab(client, symbol: str) -> pd.DataFrame:
         df["datetime"] = pd.to_datetime(df["datetime"], unit="ms", utc=True)
         df = df.set_index("datetime").sort_index()
         df = df[["open", "high", "low", "close", "volume"]]
+        df = _drop_incomplete_latest_bar(df, now_utc)
 
         # Trim to BARS_TO_FETCH most recent bars
         if len(df) > BARS_TO_FETCH:
@@ -353,6 +354,26 @@ def get_bars_schwab(client, symbol: str) -> pd.DataFrame:
     except Exception as exc:
         logger.error(f"Schwab: get_bars_schwab failed for {symbol}: {exc}")
         return pd.DataFrame()
+
+
+def _drop_incomplete_latest_bar(df: pd.DataFrame, now_utc: datetime | None = None) -> pd.DataFrame:
+    """
+    Remove the currently forming 5-minute candle.
+
+    Schwab can include the active intraday candle in priceHistory responses.
+    Strategy signals must be evaluated only on completed bars, so keep rows
+    strictly older than the current 5-minute bucket start.
+    """
+    if df.empty:
+        return df
+
+    now_utc = now_utc or datetime.now(timezone.utc)
+    current_bar_start = now_utc.replace(
+        minute=now_utc.minute - (now_utc.minute % 5),
+        second=0,
+        microsecond=0,
+    )
+    return df[df.index < current_bar_start]
 
 
 # ===============================================================

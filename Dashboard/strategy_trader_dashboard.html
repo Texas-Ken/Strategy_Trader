@@ -1,13 +1,234 @@
 <!DOCTYPE html>
 <!--
 ===============================================================
-File:    strategy_trader_dashboard.html
-Version: 1.9.12
-Date:    2026-05-15
-Author:  Ken + Grok
+File:    dashboard.html
+Version: 2.0.27
+Date:    2026-05-18
+Author:  Ken + Claude AI
+
 Description:
-    Live trading dashboard for Strategy Trader.
-    Updated with 5-card parallel layout for account statistics.
+    Live trading dashboard for Strategy Trader. Fetches a JSON
+    snapshot (data.json) from S3 every 30 seconds and renders:
+
+      - Account stat cards: equity, buying power, open P&L, exposure
+      - Open positions table: symbol, side, qty, entry, current, P&L
+      - Go/No-Go gate bars: 4 thresprimeds vs backtest/paper results
+      - Signal grid: per-symbol EMA/RSI signal from last scan
+      - Session statistics: exposure, signal counts, risk parameters
+      - Data feed info: version, age, market status
+
+    Data flow:
+        Alpaca_Trader.py → write_dashboard_data() → S3 data.json
+        → dashboard.html fetches every 30s → renders all panels
+
+    No Alpaca API credentials required. All data from data.json.
+
+    Configuration (top of script block):
+        DATA_URL   — CloudFront URL to data.json
+        REFRESH_MS — auto-refresh interval ms (30000 = 30s)
+        STALE_MS   — stale data warning thresprimed ms (300000 = 5min)
+        SYMBOLS    — must match SYMBOLS in Alpaca_Trader.py
+        GATES      — go/no-go thresprimeds, must match Flight Plan
+
+Changelog:
+    2.0.27 - Crash alert visual state:
+              Closed-market pill now says CLOSED. During market-hours stale
+              trader data, the full dashboard pulses red to make a crashed
+              trader impossible to miss.
+
+    2.0.26 - Paper gate truth from working balance:
+              Go/No-Go paper Return and Max DD now compute from data.json
+              working/opening balance. Win rate and R:R remain unavailable
+              until closed round-trip metrics are published by the trader.
+
+    2.0.25 - Stale trader crash status:
+              During market hours, stale data.json now displays TRADER CRASHED
+              instead of LIVE/CLOSED so a stopped trader is visible immediately.
+
+    2.0.24 - Dashboard-side activity filtering:
+              Activity log filters to today's BUY/SELL/ORDER/CLOSE rows in
+              the dashboard, keeping display filtering out of trader logic.
+
+    2.0.23 - Compact price-condition wording:
+              Signal Scan PRICE pill renamed to PX>EMA for clarity in the
+              limited card space. Activity log label now says today's trades.
+
+    2.0.22 - Four-condition signal scan:
+              Signal Scan now requires four green indicators: CROSS,
+              EMA ABOVE, PRICE, and RSI. Buy setup count is now 0/4.
+
+    2.0.21 - Activity log trades only:
+              Activity log label now reflects broker-truth trade fills only;
+              scan signals are no longer presented in this panel.
+
+    2.0.20 - Awaiting trigger label:
+              Dashboard now displays HOLD as "AWAITING TRIGGER" in Signal
+              Scan cards, while preserving internal trader signal values.
+              RSI and price are rendered together when price is available.
+
+    2.0.19 - Center unavailable gate value:
+              Unavailable paper gate values now span and center across
+              the paper value/status columns.
+
+    2.0.18 - Go/No-Go compact grid:
+              Removed the unavailable Paper R:R status dash, centered BT/Paper
+              headers across their columns, shortened long labels, and reduced
+              percentage precision to one decimal where appropriate.
+
+    2.0.17 - Go/No-Go wording/alignment:
+              Paper R:R now says "Not available" instead of n/a, and
+              BT/Paper column headers are centered.
+
+    2.0.16 - Go/No-Go layout cleanup:
+              Tightened the gate card title and column headers so the
+              backtest/paper comparison uses fewer awkward wrapped lines.
+
+    2.0.15 - Go/No-Go paper column:
+              Go/No-Go gates now show backtest and paper-trading columns.
+              Paper column initialized with current 5/18 paper results.
+
+    2.0.14 - Signal condition pills:
+              Signal scan cards now show three green/red condition pills:
+              EMA, Price, and RSI. This makes the 3-condition BUY setup
+              visible at a glance for every symbol.
+
+    2.0.13 - Flat signal price/readiness:
+              Flat signal cards now show RSI, latest completed-bar price
+              when supplied by the trader, and a compact BUY readiness score.
+              Held-position cards keep the green-dot Alpaca position layout.
+
+    2.0.12 - Held-position signal card:
+              Signal scan cards now show held Alpaca long positions with a
+              green dot plus qty, purchased value, current value, RSI, and
+              current price. Flat symbols do not show the held-position dot.
+
+    2.0.11 - Long-only signal display cleanup:
+              Dashboard now reconciles SELL signals against Alpaca positions
+              before displaying them as actionable. A SELL on a flat symbol
+              is rendered as HOLD/no action instead of a red alert. Open
+              position symbols show Alpaca current price in the signal grid.
+
+    2.0.10 - Candidate wording cleanup:
+              Dashboard now refers to the watchlist as "top 10 selected
+              candidates" instead of "no-VWAP top 10" because some
+              selected symbols also have a stronger with-VWAP result.
+
+    2.0.9 - Confirmed screen-candidate watchlist:
+              Signal scan symbol list now matches Alpaca_Trader v2.12.9
+              confirmed top 10 selected candidates from the Finviz/Merrill/Schwab
+              50-candidate Schwab backtest. Gate card label/values now
+              reference the 50-symbol no-VWAP candidate baseline.
+
+    2.0.8 - Preferred9 dashboard alignment:
+              Signal scan symbol list now matches Alpaca_Trader v2.12.8
+              preferred9 basket. Go/No-Go gates now show the 2026-05-17
+              preferred9 5-minute no-VWAP backtest baseline instead of
+              older legacy backtest values.
+
+    2.0.7 - Fixed Working Balance / Buying Power cards to use
+              data.account.working_balance and derived strategy cash,
+              not raw Alpaca equity/buying_power. Raw Alpaca equity now
+              appears only inside Framework offset math.
+
+    2.0.6 - Framework card formatting tightened so dollar amounts stay
+              on the same line as their labels.
+
+    2.0.5 - Framework card explains the Alpaca offset model:
+              Working Balance = Alpaca Equity - Strategy Offset.
+
+    2.0.4 - Framework card now shows Max Daily Balance Loss and reads
+              capital guard values from data.json when available.
+
+    2.0.3 - Renamed top-row account labels for clarity. Account Equity
+              is now Working Balance, Buying Power is restored as the
+              strategy cash concept, and Framework explains Original
+              Balance, Working Balance math, and Exposure Limits.
+
+    2.0.2 - Added fifth top-row Framework card and changed the main
+              dashboard grid to five columns. Buying Power, Open P&L,
+              and Exposure now use less horizontal space, while the new
+              card surfaces Working Balance, max order, and max deployed
+              capital guard values.
+
+    2.0.1 - Phase 1 Long alignment. Dashboard copy now reflects the
+              stricter EMA20/EMA50 + RSI confirmation rules:
+              BUY requires close above both EMAs and RSI 50-70; SELL is
+              a long-exit signal requiring close below both EMAs and RSI
+              30-50. Symbol list now matches Alpaca_Trader v2.12.1.
+              Activity log renderer accepts the current v1.3.0
+              timestamp_utc/event/status row shape.
+    1.7.2 - Equity card layout: Opening/Trades/Open-pos breakdown now sits
+              to the RIGHT of the equity value (side-by-side) instead of
+              stacked below it. Card stays compact and the headline number
+              reads as one focused unit alongside its supporting detail.
+              Also fixed a small bug from 1.7.0: equity className was being
+              rewritten to 'card-value pos|neg' on every render, which
+              dropped the .equity-value font-size class. equity-value is
+              now preserved when toggling color.
+    1.7.1 - Bugfix: 1.7.0 had a parse error. The renderPotentialTrades
+              insertion accidentally consumed the `function renderStats(data) {`
+              declaration, leaving renderStats's body as orphaned top-level
+              code. The browser threw ReferenceError on parse, which killed
+              all script execution and froze the dashboard on "Loading…"
+              with no data ever fetched. Restored the renderStats function
+              header; no other behavior change.
+    1.7.0 - Added Potential Trade card — full-width row below the four
+              account stat cards. Lists any symbol whose 20/50 EMA crossed
+              on the most recent bar (i.e. the trader emitted BUY or SELL).
+              Each row pulses red for 2 minutes from first detection then
+              disappears. A "burned" flag prevents the same crossover from
+              re-flashing on subsequent refreshes while compute_signal is
+              still reporting BUY/SELL for that symbol; the flag clears
+              when the signal returns to HOLD/PRIMED so the next genuine
+              crossover is eligible to flash fresh. Container is scrollable
+              (max-height 110px) in case many symbols cross at once.
+              A 1-second setInterval repaints the card so the countdown
+              ticks smoothly and the flash stops at the exact 2-min mark
+              independent of the 30-second data refresh.
+              Card-value font reduced 26px → 22px on Buying power, Open P&L,
+              and Exposure to keep the row tidy; equity gets a new
+              .equity-value class at 24px so the headline number stays
+              prominent and has room to expand for live-account values.
+    1.6.1 - Reverted equity card to stacked layout (breakdown below
+              equity value). The side-by-side split layout from 1.6.0
+              wrapped awkwardly with real-equity 6-digit numbers; the
+              card-split CSS and card-body wrapper are removed.
+    1.6.0 - Aligned with Alpaca_Trader v2.8.0 payload changes. Equity card
+              now reads opening_equity / realized_pl_today / unrealized_pl_today
+              from data.json instead of computing them from a hardcoded
+              $1000 START constant. Buying power sub-label now shows the
+              risk budget instead of an equity ratio (the previous ratio
+              became misleading when budget ≠ equity). Lambda fallback
+              simplified — always overwrites equity & BP with live Alpaca
+              values since real equity is now what the dashboard always
+              displays. Pre-v2.8.0 data.json payloads fall back to inline
+              computation so the dashboard never crashes during a deploy.
+    1.5.1 - Lambda fallback now respects simulated_mode flag from
+              data.json. When trader is in simulated mode, stale-data
+              path no longer overwrites equity/buying_power with real
+              Alpaca account values — keeps dashboard math consistent
+              with the trader's risk-control view. Positions are still
+              fetched live (they're real regardless of equity mode).
+    1.5.0 - Fixed activity log timestamps (was 1 hour off during EDT):
+              parser no longer hardcodes -05:00 EST offset; treats
+              naive timestamps as UTC (matches Alpaca_Trader output).
+              market_open status now computed client-side from local
+              clock instead of stale data.market_open field — reflects
+              actual market state, not last trader write. Added
+              marketIsOpen() helper (M-F, 09:30-16:00 ET).
+    1.4.0 - Added Activity log panel at bottom of dashboard. Reads
+              activity_log[] from data.json (written by Alpaca_Trader v2.5.0).
+              Filter chips: ALL + one per symbol. Scrollable table, 10 rows
+              visible. Color coded: amber=BRACKET_SUBMITTED, green=BUY_SIGNAL,
+              red=SELL_SIGNAL. Labelled "last 100 trades & signals".
+    1.3.0 - Signal cells now outline green when a position is held at a gain,
+              red when at a loss. renderSignals now receives positions array
+              and builds a posMap lookup to cross-reference unrealized_pl.
+    1.2.0 - Position rows highlighted light green (gain) / light red (loss).
+              Share qty shown in green. Version bump.
+    1.1.0 - Switched from direct Alpaca API to S3 data.json feed.
+              Removed credentials prompt. Full inline documentation.
+    1.0.0 - Initial build. Direct Alpaca API with credentials prompt.
 ===============================================================
 -->
 <html lang="en">
@@ -17,91 +238,950 @@ Description:
 <title>Strategy Trader — Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-/* ── Reset & Variables ────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+/* ── Reset & CSS Variables ──────────────────────────────────────────────
+   Dark terminal aesthetic — matches live site cockpit theme.
+   ─────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #0A0A0C; --surface: #111114; --surf2: #18181C;
-  --border: #242428; --text: #E8E8EC; --muted: #6B6B7A;
-  --accent: #39E5A0; --red: #F05252;
+  --bg:      #0A0A0C;   /* page background */
+  --surface: #111114;   /* card background */
+  --surf2:   #18181C;   /* secondary surface */
+  --border:  #242428;   /* subtle border */
+  --border2: #2E2E34;   /* stronger border */
+  --text:    #E8E8EC;   /* primary text */
+  --muted:   #6B6B7A;   /* label / secondary text */
+  --dim:     #3A3A42;   /* disabled / very dim */
+  --accent:  #39E5A0;   /* green — positive / live / buy */
+  --accent2: #2BB87E;   /* darker green for borders */
+  --red:     #F05252;   /* negative / sell / fail */
+  --amber:   #F5A623;   /* warning / pending */
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', sans-serif;
 }
-body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
 
-/* ── 5-Card Parallel Layout ─────────────────────────────────────── */
-.stats-row {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
-}
-.stat-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-    text-align: center;
-    min-height: 118px;
-}
-.calculations-card {
-    text-align: left;
-    font-size: 13px;
-    line-height: 1.5;
-    padding: 14px;
-}
-.stat-value { font-size: 22px; font-weight: 600; margin: 8px 0 6px; }
-.stat-sub { font-size: 12px; color: var(--muted); }
-
-/* Mobile fallback */
-@media (max-width: 1100px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 700px) { .stats-row { grid-template-columns: 1fr; } }
-
-/* Original header and other styles */
+/* ── Header ─────────────────────────────────────────────────────────────── */
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 0.5px solid var(--border); }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo { width: 36px; height: 36px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 600; font-size: 14px; color: #000; }
+.header-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+.header-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+/* Status pill — live / error state */
+.status-pill { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--border2); background: var(--surf2); color: var(--muted); transition: all 0.3s; }
+.status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); transition: background 0.3s; }
+.status-pill.live  .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.status-pill.live  { color: var(--accent); border-color: var(--accent2); }
+.status-pill.closed .dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.status-pill.closed { color: var(--red); border-color: var(--red); }
+.status-pill.error .dot { background: var(--red); }
+.status-pill.error { color: var(--red); border-color: var(--red); }
+.clock { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.refresh-btn { font-family: var(--mono); font-size: 10px; padding: 5px 12px; border-radius: 6px; border: 0.5px solid var(--border2); background: var(--surf2); color: var(--muted); cursor: pointer; transition: all 0.2s; }
+.refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Stale data banner ───────────────────────────────────────────────────── */
+.stale-banner { font-family: var(--mono); font-size: 10px; color: var(--amber); padding: 6px 12px; background: rgba(245,166,35,0.08); border: 0.5px solid rgba(245,166,35,0.2); border-radius: 6px; margin-bottom: 14px; display: none; }
+.stale-banner.visible { display: block; }
+
+/* Full-page crash alert. Applied only when market is open and data.json is stale. */
+body.trader-crashed { animation: crashPulse 1.2s ease-in-out infinite; }
+body.trader-crashed::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border: 4px solid rgba(240,82,82,0.95);
+  box-shadow: inset 0 0 80px rgba(240,82,82,0.28), 0 0 35px rgba(240,82,82,0.55);
+}
+@keyframes crashPulse {
+  0%, 100% { background-color: var(--bg); }
+  50% { background-color: rgba(240,82,82,0.13); }
+}
+
+/* ── Grid & Cards ────────────────────────────────────────────────────────── */
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+/* Subtle top highlight line for depth */
+.card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); }
+.col-2 { grid-column: span 2; }
+.col-3 { grid-column: span 3; }
+.col-4 { grid-column: span 4; }
+.col-5 { grid-column: span 5; }
+.card-label { font-family: var(--mono); font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+.card-value { font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; }
+.card-value.pos { color: var(--accent); }
+.card-value.neg { color: var(--red); }
+.card-value.equity-value { font-size: 24px; }  /* Equity gets slightly more room — it's the headline number */
+.framework-list { font-family: var(--mono); font-size: 10px; line-height: 1.55; color: var(--muted); margin-top: 4px; }
+.framework-list b { color: var(--text); font-weight: 500; }
+.framework-row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.framework-row span:first-child { color: var(--muted); }
+
+/* ── Equity card side-by-side layout ─────────────────────────────────────
+ * Default card layout stacks label > value > sub vertically. For the
+ * equity card we want the breakdown (Opening / Trades / Open pos) to
+ * sit to the RIGHT of the equity number rather than below it, so the
+ * card stays compact and the headline number reads as one focused
+ * element next to its supporting detail rather than a tall stack.
+ *
+ * .equity-row uses flex to put .equity-value and .equity-breakdown
+ * on the same line, baseline-aligned so the dollar figure and the
+ * "Opening:" line share the same visual ground. min-width: 0 on the
+ * breakdown allows it to shrink if the card is narrow.
+ * ─────────────────────────────────────────────────────────────────────── */
+.equity-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.equity-breakdown { font-size: 11px; line-height: 1.5; min-width: 0; margin-top: 0; }
+.card-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+/* ── Potential Trade card ────────────────────────────────────────────────
+ * Lists symbols whose 20/50 EMA crossed on the most recent bar.
+ * Each entry flashes red for 2 minutes from first detection, then
+ * settles into a static dim row until the next scan removes it.
+ * Container is scrollable in case many symbols cross simultaneously.
+ * ─────────────────────────────────────────────────────────────────────── */
+.potential-wrap { margin-top: 10px; max-height: 110px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.potential-row { display: grid; grid-template-columns: 70px 1fr 1fr 90px; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--surf2); border: 0.5px solid var(--border2); font-family: var(--mono); font-size: 11px; }
+.potential-row.flash { animation: potentialFlash 1s ease-in-out infinite; border-color: var(--red); }
+.potential-sym { font-weight: 600; font-size: 12px; }
+.potential-meta { color: var(--muted); font-size: 10px; }
+.potential-time { color: var(--muted); font-size: 10px; text-align: right; }
+.potential-empty { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 14px 4px; text-align: center; }
+@keyframes potentialFlash {
+  0%, 100% { background: var(--surf2); }
+  50%      { background: rgba(240,82,82,0.22); }
+}
+
+/* Equity card layout — breakdown stacked below the equity value
+   (default card layout, same as other cards). The side-by-side split
+   layout was tried but real-equity numbers ($99,xxx.xx) are too wide
+   to fit beside the breakdown without wrapping. */
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.table-wrap { margin-top: 10px; overflow-x: auto; overflow-y: auto; max-height: 220px; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+thead th { text-align: left; padding: 6px 10px; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 0.5px solid var(--border2); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.15s; }
+tbody tr:hover { background: var(--surf2); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 8px 10px; }
+.pos-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 9.5px; font-weight: 500; }
+.pos-badge.long  { background: rgba(57,229,160,0.12); color: var(--accent); }
+.pos-badge.short { background: rgba(240,82,82,0.12);  color: var(--red); }
+
+/* ── Gate bars ───────────────────────────────────────────────────────────── */
+.gates { margin-top: 10px; }
+.gate-grid { display: grid; grid-template-columns: 1.05fr 0.78fr 14px 0.95fr 14px; gap: 7px 6px; align-items: center; font-family: var(--mono); font-size: 10px; }
+.gate-head { color: var(--muted); text-align: center; white-space: nowrap; font-size: 9px; }
+.gate-head-span { grid-column: span 2; }
+.gate-head.bt { color: var(--red); }
+.gate-head.paper { color: var(--accent); }
+.gate-label { color: var(--muted); line-height: 1.25; }
+.gate-val { text-align: right; white-space: nowrap; }
+.gate-val-span { grid-column: span 2; text-align: center; }
+.gate-status { text-align: center; font-size: 12px; }
+.gate-pass { color: var(--accent); }
+.gate-fail { color: var(--red); }
+.gate-neutral { color: var(--muted); }
+
+/* ── Signal grid ─────────────────────────────────────────────────────────── */
+.signal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+.signal-cell { background: var(--surf2); border: 0.5px solid var(--border2); border-radius: 8px; padding: 10px 8px; text-align: center; transition: border-color 0.3s; }
+.signal-cell.buy  { border-color: var(--accent); background: rgba(57,229,160,0.06); }
+.signal-cell.sell { border-color: var(--red);    background: rgba(240,82,82,0.06); }
+.signal-sym { font-family: var(--mono); font-size: 11px; font-weight: 500; margin-bottom: 4px; }
+.signal-rsi { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 2px; }
+.signal-val { font-family: var(--mono); font-size: 10px; }
+.signal-val.buy     { color: var(--accent); }
+.signal-val.sell    { color: var(--red); }
+.signal-val.primed    { color: var(--muted); }
+.signal-val.no_data { color: var(--dim); }
+.held-dot { color: var(--accent); font-size: 12px; margin-right: 3px; text-shadow: 0 0 5px var(--accent); }
+.held-line { color: var(--accent); font-weight: 500; }
+.condition-row { display: flex; justify-content: center; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+.condition-pill { font-family: var(--mono); font-size: 8px; line-height: 1; padding: 3px 5px; border-radius: 999px; border: 0.5px solid var(--border2); color: var(--muted); }
+.condition-pill.pass { color: var(--accent); border-color: var(--accent2); background: rgba(57,229,160,0.10); }
+.condition-pill.fail { color: var(--red); border-color: var(--red); background: rgba(240,82,82,0.10); }
+/* Position-held outline — green=profit, red=loss */
+.signal-cell.pos-gain { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(57,229,160,0.18); }
+.signal-cell.pos-loss { border-color: var(--red);    box-shadow: 0 0 0 1px rgba(240,82,82,0.18); }
+
+/* ── Activity log ────────────────────────────────────────────────────────── */
+.activity-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.filter-chip { font-family: var(--mono); font-size: 10px; padding: 3px 10px; border-radius: 999px;
+  border: 0.5px solid var(--border2); background: var(--surf2); color: var(--muted);
+  cursor: pointer; transition: all 0.15s; }
+.filter-chip:hover  { border-color: var(--accent); color: var(--accent); }
+.filter-chip.active { border-color: var(--accent); background: rgba(57,229,160,0.1); color: var(--accent); }
+.activity-table-wrap { overflow-y: auto; max-height: 222px; }  /* ~10 rows */
+.act-row-bracket { background: rgba(245,166,35,0.06);  }
+.act-row-buy     { background: rgba(57,229,160,0.06);  }
+.act-row-sell    { background: rgba(240,82,82,0.06);   }
+.act-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 9.5px; font-weight: 500; }
+.act-badge.bracket { background: rgba(245,166,35,0.15); color: var(--amber); }
+.act-badge.buy     { background: rgba(57,229,160,0.15); color: var(--accent); }
+.act-badge.sell    { background: rgba(240,82,82,0.15);  color: var(--red); }
+.act-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.activity-empty { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 16px 0; }
+
+/* ── Loading state ───────────────────────────────────────────────────────── */
+.loading { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 16px 0; }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border2); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 
+<!-- Stale banner — visible when data.json age > STALE_MS -->
+<div class="stale-banner" id="staleBanner">
+  <span id="staleMessage">Data feed stale.</span> <span id="staleTime">—</span>.
+</div>
+
+<!-- Header -->
 <div class="header">
+  <div class="header-left">
+    <div class="logo">ST</div>
     <div>
-        <strong>Strategy Trader</strong>
-        <div style="font-size:12px;color:#888">Live Dashboard • v1.9.12</div>
+      <div class="header-title">Strategy Trader — Dashboard</div>
+      <div class="header-sub" id="headerSub">connecting to data feed...</div>
     </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Loading</span></div>
+    <div class="clock" id="clock">--:--:-- ET</div>
+    <button class="refresh-btn" onclick="fetchData()">↻ Refresh</button>
+    <button class="refresh-btn" onclick="downloadData()" id="dlBtn" style="display:none">⬇ Download JSON</button>
+  </div>
 </div>
 
-<!-- 5-Card Parallel Layout -->
-<div class="stats-row">
-    <div class="stat-card">
-        <div class="stat-label">Working Balance</div>
-        <div class="stat-value" id="workingBalance">$1,001.50</div>
-        <div class="stat-sub">Budget + Realized + Unrealized</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Buying Power</div>
-        <div class="stat-value" id="buyingPower">$1,001.50</div>
-        <div class="stat-sub">Working Balance − Deployed</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Open P&L</div>
-        <div class="stat-value" id="openPnL">$0.00</div>
-        <div class="stat-sub">Unrealized today</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Exposure</div>
-        <div class="stat-value" id="exposure">0.0%</div>
-        <div class="stat-sub">of Working Balance (cap 40%)</div>
-    </div>
-    <div class="stat-card calculations-card">
-        <div class="stat-label">Calculations</div>
-        <div>WB = Budget + Realized + Unrealized</div>
-        <div>BP = WB − Deployed</div>
-        <div>Exposure = Deployed / WB</div>
-    </div>
+<!-- Main grid -->
+<div class="grid">
+  <div class="card equity-card"><div class="card-label">Working Balance</div><div class="equity-row"><div class="card-value pos equity-value" id="equity">—</div><div class="card-sub equity-breakdown" id="equitySub">—</div></div></div>
+  <div class="card"><div class="card-label">Buying Power</div><div class="card-value" id="buyingPower">—</div><div class="card-sub" id="bpSub">—</div></div>
+  <div class="card"><div class="card-label">Open P&amp;L</div><div class="card-value" id="openPL">—</div><div class="card-sub" id="openPLSub">across all positions</div></div>
+  <div class="card"><div class="card-label">Exposure</div><div class="card-value pos" id="exposure">—</div><div class="card-sub" id="exposureSub">cap: 40% of working balance</div></div>
+  <div class="card"><div class="card-label">Framework</div><div class="framework-list" id="frameworkCard">—</div></div>
+  <div class="card col-5"><div class="card-label">Potential Trade — Phase 1 Long signals / exits (flashes red 2 min)</div><div class="potential-wrap" id="potentialWrap"><div class="potential-empty">No confirmed signals detected</div></div></div>
+  <div class="card col-4"><div class="card-label">Open positions</div><div class="table-wrap" id="positionsWrap"><div class="loading"><div class="spinner"></div> Loading...</div></div></div>
+  <div class="card"><div class="card-label">Go / No-Go <span style="color:var(--muted);font-size:8.5px">Screen50 · 5m</span></div><div class="gates" id="gates"><div class="loading"><div class="spinner"></div></div></div></div>
+  <div class="card col-5"><div class="card-label">Signal scan — <span id="signalTime" style="color:var(--muted)">last run: —</span><span style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-left:12px">BUY = cross up + close above both EMAs + RSI 50-70 · SELL = long exit, cross down + close below both EMAs + RSI 30-50</span></div><div class="signal-grid" id="signalGrid"><div class="loading"><div class="spinner"></div> Waiting...</div></div></div>
+  <div class="card col-3"><div class="card-label">Session statistics</div><div class="table-wrap" id="statsWrap"><div class="loading"><div class="spinner"></div></div></div></div>
+  <div class="card col-2"><div class="card-label">Data feed</div><div class="table-wrap" id="feedWrap"><div class="loading"><div class="spinner"></div></div></div></div>
+  <div class="card col-5">
+    <div class="card-label">Activity log — <span style="color:var(--muted)">today's trades</span></div>
+    <div class="activity-filters" id="activityFilters"></div>
+    <div class="activity-table-wrap" id="activityWrap"><div class="loading"><div class="spinner"></div> Waiting...</div></div>
+  </div>
 </div>
-
-<!-- === YOUR ORIGINAL DASHBOARD CONTENT (Potential Trades, Signals, Activity Log, Feed, etc.) === -->
-<!-- Paste the rest of your existing HTML and <script> here if needed -->
 
 <script>
-// Your full original JavaScript code goes here (unchanged)
+/*
+ * ── Configuration ─────────────────────────────────────────────────────────
+ * DATA_URL   : CloudFront URL for data.json written by Alpaca_Trader.py.
+ *              Cache-busting query param added at fetch time.
+ * REFRESH_MS : Auto-refresh — set to match LOOP_SLEEP_SEC in trader.
+ * STALE_MS   : Show stale banner if data.json older than this.
+ * SYMBOLS    : Must exactly match SYMBOLS in Alpaca_Trader.py.
+ * GATES      : Go/No-Go gate definitions. Must match Flight Plan doc.
+ * ─────────────────────────────────────────────────────────────────────────── */
+const DATA_URL    = 'https://sweetstrategytrader.com/data.json';
+const LAMBDA_URL  = 'https://cwqjcqbyvmsubd4jh4tkpqp5ay0nrdwc.lambda-url.us-east-1.on.aws/';
+const REFRESH_MS  = 30000;   /* 30 seconds */
+const STALE_MS    = 300000;  /* 5 minutes */
+
+/* Dashboard version — keep in sync with the Version header at top of
+   this file. Shown in the page subtitle alongside the trader version
+   so it's obvious which dashboard build is loaded after a local edit. */
+const DASHBOARD_VERSION = '2.0.27';
+
+const SYMBOLS = ['CCCC','HPP','MARA','HCWB','AGPU','CHGG','ZIP','CDXS','BW','BLZE'];
+
+const GATES = [
+  { key:'win_rate', label:'Win rate', rule:'>40%', higher:true, threshold:40, bt:29.41, btText:'29.4%' },
+  { key:'rr',       label:'R:R',      rule:'> 1.5:1', higher:true, threshold:1.5, bt:2.41, btText:'2.41:1' },
+  { key:'max_dd',   label:'Max DD',   rule:'<5%', higher:false, threshold:5, bt:5.85, btText:'5.9%' },
+  { key:'return',   label:'Return',   rule:'>0%', higher:true, threshold:0, bt:0.14, btText:'0.1%' },
+];
+
+/* ── Clock — ticks every second in ET ──────────────────────────────────── */
+function updateClock() {
+  const et  = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById('clock').textContent =
+    `${pad(et.getHours())}:${pad(et.getMinutes())}:${pad(et.getSeconds())} ET`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ── marketIsOpen — client-side check, not from data.json ──────────────────
+   data.market_open in data.json reflects the trader's view at the last write,
+   which may be many minutes stale (especially right after open/close). The
+   client clock is the truth for visual market-state indicators.
+
+   US equity market hours: 09:30–16:00 ET, Monday–Friday. Does NOT account
+   for holidays (Thanksgiving, July 4, etc.) — for those, fall back to the
+   trader's data.market_open flag when present.
+   ───────────────────────────────────────────────────────────────────────── */
+function marketIsOpen() {
+  const et = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const day = et.getDay();           // 0=Sun, 6=Sat
+  if (day === 0 || day === 6) return false;
+  const mins = et.getHours() * 60 + et.getMinutes();
+  return mins >= 570 && mins < 960;  // 09:30 → 16:00
+}
+
+/* ── Format helpers ─────────────────────────────────────────────────────── */
+const fmt$   = v => '$' + parseFloat(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fmtPct = v => (parseFloat(v) >= 0 ? '+' : '') + parseFloat(v).toFixed(2) + '%';
+const fmtPL  = v => { const n = parseFloat(v); return (n >= 0 ? '+' : '-') + fmt$(Math.abs(n)); };
+
+/* ── fetchData ───────────────────────────────────────────────────────────
+ * Fetches data.json from CloudFront with cache-busting query param.
+ * On success: renders all panels, checks staleness, updates status pill.
+ * On failure: sets error state — shows "No data" pill.
+ * ─────────────────────────────────────────────────────────────────────── */
+async function fetchData() {
+  const pill = document.getElementById('statusPill');
+  try {
+    const res  = await fetch(`${DATA_URL}?t=${Date.now()}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    _lastData  = data;
+    document.getElementById('dlBtn').style.display = '';
+
+    /* Stale check — if stale, fetch live data from Lambda */
+    const genAt  = new Date(data.generated_at);
+    const ageMs  = Date.now() - genAt.getTime();
+    const banner = document.getElementById('staleBanner');
+    const isStale = ageMs > STALE_MS;
+    const isOpen = marketIsOpen();
+    const traderCrashed = isStale && isOpen;
+    banner.classList.toggle('visible', isStale);
+    document.body.classList.toggle('trader-crashed', traderCrashed);
+    if (isStale) {
+      document.getElementById('staleMessage').textContent = isOpen
+        ? 'TRADER CRASHED / STALE. Last data.json upload:'
+        : 'Market is Closed. Account & positions last pulled from Alpaca on';
+      document.getElementById('staleTime').textContent = genAt.toLocaleString('en-US', { timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' ET';
+      /* Fetch live account + positions from Lambda (Alpaca record of truth).
+         Equity & buying_power overwrite from live Alpaca since v2.8.0 —
+         RISK_BUDGET only affects sizing, not displayed equity, so the
+         live numbers are always correct to show. Day-breakdown fields
+         (opening_equity, realized/unrealized_pl_today) stay from data.json
+         and may be slightly stale; renderAccount handles that gracefully. */
+      try {
+        const liveRes  = await fetch(LAMBDA_URL);
+        const liveData = await liveRes.json();
+        data.account.equity       = liveData.equity;
+        data.account.buying_power = liveData.buying_power;
+        data.positions            = liveData.positions;
+      } catch(e) { /* Lambda unavailable — use stale data silently */ }
+    }
+
+    /* Update status pill and header subtitle */
+    if (traderCrashed) {
+      pill.className = 'status-pill error';
+      document.getElementById('statusText').textContent = 'TRADER CRASHED';
+    } else {
+      pill.className = isOpen ? 'status-pill live' : 'status-pill closed';
+      document.getElementById('statusText').textContent = isOpen ? 'LIVE · MARKET OPEN' : 'CLOSED';
+    }
+    document.getElementById('headerSub').textContent  = `dashboard v${DASHBOARD_VERSION} · trader v${data.version} · paper · updated ${genAt.toLocaleString('en-US', { timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })} ET`;
+
+    /* Render all panels */
+    renderAccount(data.account, data.positions);
+    renderFramework(data.account, data.positions);
+    renderPositions(data.positions);
+    renderGates(data.account);
+    renderSignals(data.signals, data.positions, data.generated_at);
+    window.lastSignals = data.signals;          // cached for the 1s flash-timer
+    window.lastPositions = data.positions || []; // Alpaca position truth for SELL/exit display
+    renderPotentialTrades(data.signals, data.positions);
+    renderStats(data);
+    renderFeed(data);
+    renderActivityLog(data.activity_log);
+
+  } catch (e) {
+    document.body.classList.remove('trader-crashed');
+    pill.className = 'status-pill error';
+    document.getElementById('statusText').textContent = 'No data';
+    document.getElementById('headerSub').textContent  = 'Alpaca_Trader.py not running — data.json not yet published';
+    console.error('fetchData:', e);
+  }
+}
+
+/* ── renderAccount ───────────────────────────────────────────────────────
+ * Populates 4 stat cards from data.account.
+ * Fields (v2.8.0 payload):
+ *   equity              - real Alpaca account equity
+ *   buying_power        - real Alpaca buying power
+ *   opening_equity      - equity at session start (locked)
+ *   realized_pl_today   - day's realized P&L
+ *   unrealized_pl_today - day's unrealized P&L (open positions)
+ *   risk_budget         - sizing reference ($ amount)
+ *   exposure_pct        - deployed / risk_budget * 100
+ *   exposure_cap        - max exposure as % of risk_budget
+ *
+ * Fallbacks for pre-v2.8.0 data.json shape are computed inline so the
+ * dashboard never crashes on a stale payload during a deploy window.
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderAccount(a, positions) {
+  const rawAlpacaEquity = parseFloat(a.equity);
+  const equity     = a.working_balance !== undefined
+                   ? parseFloat(a.working_balance)
+                   : rawAlpacaEquity;
+  // Prefer trader-supplied fields (v2.8.0+); fall back to computed values.
+  const opening    = a.opening_equity !== undefined
+                   ? parseFloat(a.opening_equity)
+                   : 1000.00;
+  const unrealized = a.unrealized_pl_today !== undefined
+                   ? parseFloat(a.unrealized_pl_today)
+                   : (positions || []).reduce((s, p) => s + parseFloat(p.unrealized_pl || 0), 0);
+  const realized   = a.realized_pl_today !== undefined
+                   ? parseFloat(a.realized_pl_today)
+                   : (equity - unrealized - opening);
+  const isUp       = equity >= opening;
+
+  document.getElementById('equity').textContent = fmt$(equity);
+  document.getElementById('equity').className   = 'card-value equity-value ' + (isUp ? 'pos' : 'neg');
+
+  const sign = v => v >= 0 ? '+' : '';
+  document.getElementById('equitySub').innerHTML =
+    `<span style="color:var(--muted)">Opening: ${fmt$(opening)}</span><br>` +
+    `<span style="color:${realized >= 0 ? 'var(--accent)' : 'var(--red)'}">Trades: ${sign(realized)}${fmt$(realized)}</span><br>` +
+    `<span style="color:${unrealized >= 0 ? 'var(--accent)' : 'var(--red)'}">Open pos: ${sign(unrealized)}${fmt$(unrealized)}</span>`;
+
+  const deployed = (positions || []).reduce((s, p) => s + Math.abs(parseFloat(p.market_value || 0)), 0);
+  const strategyCash = Math.max(equity - deployed, 0);
+  document.getElementById('buyingPower').textContent = fmt$(strategyCash);
+  // Buying power is shown as $ — the percentage label was misleading when
+  // budget ≠ equity, so we now show how it relates to the risk budget instead.
+  if (a.risk_budget !== undefined) {
+    document.getElementById('bpSub').textContent = `working ${fmt$(equity)} - open ${fmt$(deployed)}`;
+  } else {
+    document.getElementById('bpSub').textContent = `working ${fmt$(equity)} - open ${fmt$(deployed)}`;
+  }
+
+  const atCap = a.exposure_pct >= a.exposure_cap;
+  document.getElementById('exposure').textContent    = `${a.exposure_pct.toFixed(1)}%`;
+  document.getElementById('exposure').className      = 'card-value ' + (atCap ? 'neg' : 'pos');
+  document.getElementById('exposureSub').textContent = `cap: ${a.exposure_cap}% of working balance · ${atCap ? 'AT CAP' : 'within limit'}`;
+}
+
+function renderFramework(a, positions) {
+  const budget = a.simulated_equity !== undefined
+    ? parseFloat(a.simulated_equity)
+    : (a.risk_budget !== undefined ? parseFloat(a.risk_budget) : 1000.00);
+  const working = a.working_balance !== undefined
+    ? parseFloat(a.working_balance)
+    : budget;
+  const deployed = (positions || []).reduce((s, p) => s + Math.abs(parseFloat(p.market_value || 0)), 0);
+  const derivedBp = Math.max(working - deployed, 0);
+  const maxOrder = a.max_order_notional !== undefined ? parseFloat(a.max_order_notional) : 250.00;
+  const maxOpenTradeValue = a.max_deployed_notional !== undefined ? parseFloat(a.max_deployed_notional) : 400.00;
+  const maxDailyLoss = a.max_daily_balance_loss !== undefined ? parseFloat(a.max_daily_balance_loss) : 100.00;
+  const alpacaEquity = a.equity !== undefined ? parseFloat(a.equity) : null;
+  const strategyOffset = a.alpaca_strategy_offset !== undefined ? parseFloat(a.alpaca_strategy_offset) : null;
+  const balanceFormula = (alpacaEquity !== null && strategyOffset !== null)
+    ? `Working Balance = Alpaca Equity - Offset<br>&nbsp;&nbsp;${fmt$(alpacaEquity)} - ${fmt$(strategyOffset)}`
+    : `Working Balance = Original + P/L + Open P/L`;
+  document.getElementById('frameworkCard').innerHTML =
+    `<div class="framework-row"><span>Original Balance</span><b>${fmt$(budget)}</b></div>` +
+    `${balanceFormula}<br>` +
+    `Exposure Limits:<br>` +
+    `<div class="framework-row"><span>Maximum Order</span><b>${fmt$(maxOrder)}</b></div>` +
+    `<div class="framework-row"><span>Max Open Trade Value</span><b>${fmt$(maxOpenTradeValue)}</b></div>` +
+    `<div class="framework-row"><span>Max Daily Balance Loss</span><b>${fmt$(maxDailyLoss)}</b></div>`;
+}
+
+/* ── renderPositions ─────────────────────────────────────────────────────
+ * Renders open positions table and updates Open P&L stat card.
+ * data.positions[]: symbol, side, qty, entry_price, current_price,
+ *                   unrealized_pl, market_value
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderPositions(positions) {
+  const wrap    = document.getElementById('positionsWrap');
+  const totalPL = positions.reduce((s, p) => s + p.unrealized_pl, 0);
+
+  /* Update Open P&L card */
+  document.getElementById('openPL').textContent    = fmtPL(totalPL);
+  document.getElementById('openPL').className      = 'card-value ' + (totalPL >= 0 ? 'pos' : 'neg');
+  document.getElementById('openPLSub').textContent = `${positions.length} open position${positions.length !== 1 ? 's' : ''}`;
+
+  if (!positions.length) {
+    wrap.innerHTML = '<p style="font-family:var(--mono);font-size:11px;color:var(--muted);padding:16px 0">No open positions</p>';
+    return;
+  }
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Current</th><th>P&amp;L $</th><th>P&amp;L %</th><th>Value</th></tr></thead>
+    <tbody>${positions.map(p => {
+      const col  = p.unrealized_pl >= 0 ? 'var(--accent)' : 'var(--red)';
+      const plpc = ((p.current_price - p.entry_price) / p.entry_price * 100);
+      const rowBg = p.unrealized_pl >= 0 ? 'rgba(57,229,160,0.06)' : 'rgba(240,82,82,0.06)';
+      return `<tr style="background:${rowBg}">
+        <td><b>${p.symbol}</b></td>
+        <td><span class="pos-badge ${p.side}">${p.side.toUpperCase()}</span></td>
+        <td style="color:var(--accent);font-weight:600">${p.qty}</td><td>${fmt$(p.entry_price)}</td><td>${fmt$(p.current_price)}</td>
+        <td style="color:${col}">${fmtPL(p.unrealized_pl)}</td>
+        <td style="color:${col}">${fmtPct(plpc)}</td>
+        <td>${fmt$(p.market_value)}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+/* ── renderGates ─────────────────────────────────────────────────────────
+ * Renders 4 go/no-go progress bars using backtest values as baseline
+ * until paper trading data accumulates. Defined in GATES constant.
+ * ─────────────────────────────────────────────────────────────────────── */
+function buildPaperGateValues(account) {
+  const a = account || {};
+  const working = parseFloat(a.working_balance ?? a.equity ?? 0);
+  const opening = parseFloat(a.opening_equity ?? 1000.00);
+  const retPct = opening ? ((working - opening) / opening) * 100 : null;
+  const maxDdPct = retPct != null && retPct < 0 ? Math.abs(retPct) : 0;
+  return {
+    win_rate: { value: null, text: 'Not available' },
+    rr:       { value: null, text: 'Not available' },
+    max_dd:   { value: maxDdPct, text: `${maxDdPct.toFixed(1)}%` },
+    return:   { value: retPct, text: `${retPct.toFixed(1)}%` },
+  };
+}
+
+function renderGates(account) {
+  const paperValues = buildPaperGateValues(account);
+  const passClass = (g, value) => {
+    if (value == null) return 'gate-neutral';
+    return (g.higher ? value >= g.threshold : value <= g.threshold) ? 'gate-pass' : 'gate-fail';
+  };
+  const status = (g, value) => {
+    if (value == null) return '';
+    return (g.higher ? value >= g.threshold : value <= g.threshold) ? '✓' : '✗';
+  };
+  document.getElementById('gates').innerHTML = `<div class="gate-grid">
+    <div></div><div class="gate-head gate-head-span bt">BT 05/17</div><div class="gate-head gate-head-span paper">Paper 5/18-22</div>
+    ${GATES.map(g => {
+      const btCls = passClass(g, g.bt);
+      const paper = paperValues[g.key] || { value: null, text: 'Not available' };
+      const paperCls = passClass(g, paper.value);
+      const paperCells = paper.value == null
+        ? `<div class="gate-val gate-val-span ${paperCls}">${paper.text}</div>`
+        : `<div class="gate-val ${paperCls}">${paper.text}</div>
+           <div class="gate-status ${paperCls}">${status(g, paper.value)}</div>`;
+      return `
+        <div class="gate-label">${g.label} ${g.rule}</div>
+        <div class="gate-val ${btCls}">${g.btText}</div>
+        <div class="gate-status ${btCls}">${status(g, g.bt)}</div>
+        ${paperCells}
+      `;
+    }).join('')}
+  </div>`;
+}
+
+/* ── renderSignals ───────────────────────────────────────────────────────
+ * Renders per-symbol signal grid. BUY cells green, SELL cells red.
+ * Cells with an open position are outlined green (profit) or red (loss)
+ * by cross-referencing data.positions via a posMap lookup.
+ * data.signals:   { SYMBOL: { signal, ema_fast, ema_slow, rsi, position } }
+ * data.positions: [ { symbol, unrealized_pl, ... } ]
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderSignals(signals, positions, generatedAt) {
+  const et = new Date(generatedAt).toLocaleString('en-US',
+    { timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  document.getElementById('signalTime').textContent = `last run: ${et} ET`;
+
+  /* Build symbol → position lookup so we can check unrealized_pl */
+  const posMap = {};
+  (positions || []).forEach(p => { posMap[p.symbol] = p; });
+
+  document.getElementById('signalGrid').innerHTML = SYMBOLS.map(sym => {
+    const s   = signals && signals[sym];
+    if (!s) return `<div class="signal-cell"><div class="signal-sym">${sym}</div><div class="signal-val no_data">—</div></div>`;
+
+    const rawSig = s.signal || 'PRIMED';
+    const pos    = posMap[sym];
+    const hasLongPosition = pos && String(pos.side || '').toLowerCase() === 'long' && Number(pos.qty || 0) > 0;
+    const actionableSig = rawSig === 'SELL' && !hasLongPosition ? 'HOLD' : rawSig;
+    const cls  = actionableSig === 'BUY' ? 'buy' : actionableSig === 'SELL' ? 'sell' : '';
+    const displaySig = actionableSig === 'HOLD' ? 'AWAITING TRIGGER'
+      : actionableSig === 'SELL' ? 'EXIT'
+      : actionableSig;
+    const rsiV = s.rsi != null ? `RSI ${parseFloat(s.rsi).toFixed(1)}` : '';
+    const scanPrice = hasLongPosition && pos.current_price != null ? pos.current_price : s.price;
+    const priceV = scanPrice != null ? `Price ${fmt$(scanPrice)}` : '';
+    const readiness = buyReadinessText(s);
+    const conditions = conditionPills(s, scanPrice);
+
+    /* Position outline: green if profitable, red if at a loss */
+    const posCls  = pos ? (pos.unrealized_pl >= 0 ? 'pos-gain' : 'pos-loss') : '';
+    const signalBody = hasLongPosition
+      ? `<div class="signal-val held-line"><span class="held-dot">●</span>${pos.qty} ${Number(pos.qty) === 1 ? 'share' : 'shares'}</div>
+         <div class="signal-rsi">Purchased ${fmt$(Number(pos.qty) * Number(pos.entry_price))}</div>
+         <div class="signal-rsi">Current ${fmt$(pos.market_value)}</div>
+         <div class="signal-rsi">${rsiV}${priceV ? ` · ${priceV}` : ''}</div>
+         ${conditions}`
+      : `<div class="signal-val ${actionableSig.toLowerCase()}">${displaySig}</div>
+         <div class="signal-rsi">${rsiV}${priceV ? ` · ${priceV}` : ''}</div>
+         <div class="signal-rsi">${readiness}</div>
+         ${conditions}`;
+
+    return `<div class="signal-cell ${cls} ${posCls}">
+      <div class="signal-sym">${sym}</div>
+      ${signalBody}
+    </div>`;
+  }).join('');
+}
+
+function buyReadinessText(s) {
+  if (!s || s.signal === 'NO_DATA') return 'No data';
+  if (s.signal === 'BUY') return 'BUY ready';
+  let score = 0;
+  if (Boolean(s.crossed_up)) score += 1;
+  if (Boolean(s.ema_above)) score += 1;
+  if (Boolean(s.price_above_emas)) score += 1;
+  if (Boolean(s.rsi_buy_ok)) score += 1;
+  return `Buy setup ${score}/4`;
+}
+
+function conditionPills(s, priceOverride = null) {
+  if (!s || s.signal === 'NO_DATA') {
+    return `<div class="condition-row">
+      <span class="condition-pill fail">CROSS</span>
+      <span class="condition-pill fail">EMA ABOVE</span>
+      <span class="condition-pill fail">PX&gt;EMA</span>
+      <span class="condition-pill fail">RSI</span>
+    </div>`;
+  }
+  const crossOk = Boolean(s.crossed_up);
+  const emaOk = Boolean(s.ema_above);
+  const priceOk = Boolean(s.price_above_emas);
+  const rsiOk = Boolean(s.rsi_buy_ok);
+  const pill = (label, ok) => `<span class="condition-pill ${ok ? 'pass' : 'fail'}">${label}</span>`;
+  return `<div class="condition-row">
+    ${pill('CROSS', crossOk)}
+    ${pill('EMA ABOVE', emaOk)}
+    ${pill('PX>EMA', priceOk)}
+    ${pill('RSI', rsiOk)}
+  </div>`;
+}
+
+/* ── renderPotentialTrades ───────────────────────────────────────────────
+ * Tracks symbols whose 20/50 EMA crossed on the most recent bar (i.e.
+ * the trader's compute_signal returned BUY or SELL). Each crossover gets
+ * a first-seen timestamp the first time it appears and pulses red for
+ * FLASH_DURATION_MS (2 minutes). The instant that window expires the
+ * row is removed — no lingering static entry. A symbol can re-appear
+ * later (and re-flash) if the trader emits another BUY/SELL after a
+ * HOLD/PRIMED bar resets its state.
+ *
+ * State lives on `window.crossoverState` so timestamps survive across
+ * the 30-second refresh cycle. The map is keyed by symbol; values are
+ * { firstSeen: epochMs, direction: 'BUY'|'SELL', ema_fast, ema_slow }.
+ * ─────────────────────────────────────────────────────────────────────── */
+const FLASH_DURATION_MS = 2 * 60 * 1000;  // 2 minutes
+window.crossoverState = window.crossoverState || {};
+// Symbols whose flash window has been consumed. A symbol stays here until
+// the trader emits a non-BUY/non-SELL signal for it, which clears the
+// "burned" flag and allows the *next* crossover to flash again.
+window.crossoverBurned = window.crossoverBurned || {};
+
+function renderPotentialTrades(signals, positions) {
+  const now    = Date.now();
+  const state  = window.crossoverState;
+  const burned = window.crossoverBurned;
+  const posMap = {};
+  (positions || []).forEach(p => { posMap[p.symbol] = p; });
+
+  // 1. Update state from current signals payload.
+  //    Add new crossovers; remove symbols that have rolled off (HOLD/PRIMED/NO_DATA).
+  Object.entries(signals || {}).forEach(([sym, s]) => {
+    const sig = s && s.signal;
+    const pos = posMap[sym];
+    const hasLongPosition = pos && String(pos.side || '').toLowerCase() === 'long' && Number(pos.qty || 0) > 0;
+    const actionable = sig === 'BUY' || (sig === 'SELL' && hasLongPosition);
+    if (actionable) {
+      if (state[sym]) {
+        // Still showing a crossover signal — refresh indicator values
+        // but DO NOT reset firstSeen (otherwise it would flash forever)
+        state[sym].ema_fast = s.ema_fast;
+        state[sym].ema_slow = s.ema_slow;
+        state[sym].current_price = hasLongPosition ? pos.current_price : null;
+        state[sym].position_qty = hasLongPosition ? pos.qty : 0;
+      } else if (!burned[sym]) {
+        // Genuinely new crossover — stamp it now.
+        // (If burned[sym] is true, the trader is still reporting the same
+        //  crossover after the 2-min window expired; do not re-flash it.)
+        state[sym] = {
+          firstSeen: now,
+          direction: sig,
+          ema_fast:  s.ema_fast,
+          ema_slow:  s.ema_slow,
+          current_price: hasLongPosition ? pos.current_price : null,
+          position_qty: hasLongPosition ? pos.qty : 0,
+        };
+      }
+    } else {
+      // Signal cleared — drop from the card AND clear the burned flag so
+      // the next crossover for this symbol is eligible to flash again.
+      delete state[sym];
+      delete burned[sym];
+    }
+  });
+
+  // 2. Drop entries whose 2-min flash window has expired. Mark the symbol
+  //    as burned so it cannot immediately re-enter on the next refresh
+  //    while the trader is still reporting the same crossover.
+  Object.keys(state).forEach(sym => {
+    if (now - state[sym].firstSeen >= FLASH_DURATION_MS) {
+      burned[sym] = true;
+      delete state[sym];
+    }
+  });
+
+  // 3. Render. Newest crossovers on top.
+  const wrap   = document.getElementById('potentialWrap');
+  const rows   = Object.entries(state).sort((a, b) => b[1].firstSeen - a[1].firstSeen);
+
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="potential-empty">No confirmed signals detected</div>';
+    return;
+  }
+
+  wrap.innerHTML = rows.map(([sym, info]) => {
+    const ageMs    = now - info.firstSeen;
+    const secsLeft = Math.max(0, Math.ceil((FLASH_DURATION_MS - ageMs) / 1000));
+    const seenET   = new Date(info.firstSeen).toLocaleTimeString('en-US',
+      { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const emaText  = (info.ema_fast != null && info.ema_slow != null)
+      ? `EMA20 ${parseFloat(info.ema_fast).toFixed(2)} × EMA50 ${parseFloat(info.ema_slow).toFixed(2)}`
+      : '—';
+    const actionText = info.direction === 'BUY'
+      ? 'long entry'
+      : `long exit${info.position_qty ? ` · ${info.position_qty} shares` : ''}`;
+    const priceText = info.current_price != null ? ` · ${fmt$(info.current_price)}` : '';
+    return `<div class="potential-row flash">
+      <span class="potential-sym">${sym}</span>
+      <span class="potential-meta">${actionText}</span>
+      <span class="potential-meta">${emaText}${priceText}</span>
+      <span class="potential-time">${seenET} ET · ${secsLeft}s</span>
+    </div>`;
+  }).join('');
+}
+
+/* Repaint the Potential Trade card every second so the countdown ticks
+ * smoothly and rows stop flashing exactly at the 2-minute mark, instead
+ * of waiting for the next 30s data refresh. Uses the last-seen signals
+ * stashed on window.lastSignals by the main render path. */
+setInterval(() => {
+  if (window.lastSignals) renderPotentialTrades(window.lastSignals, window.lastPositions || []);
+}, 1000);
+
+
+/* ── renderStats ─────────────────────────────────────────────────────────
+ * Session stats: signal counts, exposure, risk configuration constants.
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderStats(data) {
+  const sigs    = Object.values(data.signals || {});
+  const pos     = data.positions;
+  const posMap  = {};
+  (pos || []).forEach(p => { posMap[p.symbol] = p; });
+  const actionableSigs = Object.entries(data.signals || {}).map(([sym, s]) => {
+    const rawSig = s.signal;
+    const p = posMap[sym];
+    const hasLongPosition = p && String(p.side || '').toLowerCase() === 'long' && Number(p.qty || 0) > 0;
+    return rawSig === 'SELL' && !hasLongPosition ? { ...s, signal: 'HOLD' } : s;
+  });
+  const totalMV = pos.reduce((s, p) => s + p.market_value, 0);
+  const rows = [
+    ['Open positions', pos.length],
+    ['Market value',   fmt$(totalMV)],
+    ['Exposure',       `${data.account.exposure_pct.toFixed(1)}% / ${data.account.exposure_cap}% cap`],
+    ['Phase',          '1 · long-only'],
+    ['Signal rules',   'BUY RSI 50-70 · SELL RSI 30-50'],
+    ['BUY signals',    actionableSigs.filter(s => s.signal === 'BUY').length],
+    ['SELL signals',   actionableSigs.filter(s => s.signal === 'SELL').length],
+    ['PRIMED signals',   sigs.filter(s => s.signal === 'PRIMED').length],
+    ['Position size',  '20% per trade'],
+    ['Stop-loss',      '2% from entry'],
+    ['Take-profit',    '2R target'],
+    ['Max positions',  '2 simultaneous'],
+  ];
+  document.getElementById('statsWrap').innerHTML = `<table><tbody>${rows.map(([k,v]) =>
+    `<tr><td style="color:var(--muted);padding:5px 10px">${k}</td><td style="padding:5px 10px;text-align:right">${v}</td></tr>`
+  ).join('')}</tbody></table>`;
+}
+
+/* ── renderFeed ──────────────────────────────────────────────────────────
+ * Data feed metadata: version, age, market status, S3 location.
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderFeed(data) {
+  const genAt  = new Date(data.generated_at);
+  const ageSec = Math.floor((Date.now() - genAt.getTime()) / 1000);
+  const rows = [
+    ['Source',    'Schwab SIP → Alpaca_Trader.py → S3'],
+    ['Version',   data.version],
+    ['Generated', genAt.toLocaleString('en-US', { timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' ET'],
+    ['Data age',  ageSec < 60 ? `${ageSec}s` : `${Math.floor(ageSec/60)}m ${ageSec%60}s`],
+    ['Market',    marketIsOpen() ? 'Open' : 'Closed'],
+    ['Refresh',   'Every 30 seconds'],
+    ['S3 bucket', 'sweetstrategytrader.com'],
+    ['Key',       'data.json'],
+  ];
+  document.getElementById('feedWrap').innerHTML = `<table><tbody>${rows.map(([k,v]) =>
+    `<tr><td style="color:var(--muted);padding:5px 10px">${k}</td><td style="padding:5px 10px;text-align:right">${v}</td></tr>`
+  ).join('')}</tbody></table>`;
+}
+
+/* ── downloadData ────────────────────────────────────────────────────────
+ * Downloads the current data.json snapshot as a timestamped file.
+ * Creates a temporary anchor element, triggers click, then removes it.
+ * ─────────────────────────────────────────────────────────────────────── */
+let _lastData = null;
+
+function downloadData() {
+  if (!_lastData) return;
+  const ts       = new Date(_lastData.generated_at).toISOString().replace(/[:.]/g, '-');
+  const filename = `strategy_trader_${ts}.json`;
+  const blob     = new Blob([JSON.stringify(_lastData, null, 2)], { type: 'application/json' });
+  const url      = URL.createObjectURL(blob);
+  const a        = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ── Activity log state ──────────────────────────────────────────────────
+ * _actFilter: currently selected symbol chip. 'ALL' shows everything.
+ * _actData:   last received activity_log array, cached so re-filtering
+ *             doesn't require a network round-trip.
+ * ─────────────────────────────────────────────────────────────────────── */
+let _actFilter = 'ALL';
+let _actData   = [];
+
+/* ── renderActivityLog ───────────────────────────────────────────────────
+ * Renders the activity log card from data.activity_log[].
+ * Builds filter chips on first call; subsequent calls just re-render rows.
+ * Filter state is preserved across auto-refresh cycles.
+ *
+ * Each entry: { timestamp_utc, event, symbol, status, detail, qty, price, amount }
+ * event values: ORDER | CLOSE | BUY | SELL | HOLD
+ *
+ * Displays up to 10 rows at a time in a scrollable container (max-height
+ * set in CSS). All 100 entries are in the DOM — the user scrolls to see
+ * older ones. The active filter hides non-matching rows via display:none
+ * so scroll position is maintained across refreshes.
+ * ─────────────────────────────────────────────────────────────────────── */
+function renderActivityLog(log) {
+  _actData = log || [];
+
+  /* Build filter chips once (or rebuild if SYMBOLS changes) */
+  const filterWrap = document.getElementById('activityFilters');
+  const chips = ['ALL', ...SYMBOLS];
+  filterWrap.innerHTML = chips.map(s =>
+    `<button class="filter-chip ${_actFilter === s ? 'active' : ''}"
+       onclick="setActFilter('${s}')">${s}</button>`
+  ).join('');
+
+  _renderActRows();
+}
+
+function setActFilter(sym) {
+  _actFilter = sym;
+  /* Update chip active states */
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    c.classList.toggle('active', c.textContent === sym);
+  });
+  _renderActRows();
+}
+
+function _renderActRows() {
+  const wrap = document.getElementById('activityWrap');
+
+  const tradeEvents = new Set(['ORDER', 'CLOSE', 'BUY', 'SELL']);
+  const todayEt = new Date().toLocaleDateString('en-CA', { timeZone:'America/New_York' });
+  const isTodayTrade = e => {
+    if (!tradeEvents.has(e.event)) return false;
+    const rawTs = e.timestamp_utc || e.ts || '';
+    const ts = (rawTs.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(rawTs))
+      ? rawTs
+      : rawTs.replace(' ', 'T') + 'Z';
+    const rowEt = new Date(ts).toLocaleDateString('en-CA', { timeZone:'America/New_York' });
+    return rowEt === todayEt;
+  };
+
+  const tradesToday = (_actData || []).filter(isTodayTrade);
+  const filtered = _actFilter === 'ALL'
+    ? tradesToday
+    : tradesToday.filter(e => e.symbol === _actFilter);
+
+  if (!filtered.length) {
+    wrap.innerHTML = `<p class="activity-empty">No trades today${_actFilter !== 'ALL' ? ' for ' + _actFilter : ''}.</p>`;
+    return;
+  }
+
+  const rows = filtered.map(e => {
+    // Timestamps from Alpaca_Trader are UTC. If the string already has Z or
+    // an explicit offset, trust it. Otherwise treat as UTC (append Z).
+    // Previous code appended '-05:00' which is wrong half the year (EDT vs EST)
+    // and caused activity log times to display 1 hour off during DST.
+    const rawTs = e.timestamp_utc || e.ts || '';
+    const ts  = (rawTs.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(rawTs))
+              ? rawTs
+              : rawTs.replace(' ', 'T') + 'Z';
+    const et  = new Date(ts).toLocaleString('en-US',
+      { timeZone:'America/New_York', month:'short', day:'numeric',
+        hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+    let rowCls = '', badgeCls = '', badgeTxt = '';
+    if (e.event === 'ORDER') {
+      rowCls = 'act-row-bracket'; badgeCls = 'bracket'; badgeTxt = 'ORDER';
+    } else if (e.event === 'CLOSE') {
+      rowCls = 'act-row-sell';    badgeCls = 'sell';    badgeTxt = 'CLOSE';
+    } else if (e.event === 'BUY') {
+      rowCls = 'act-row-buy';     badgeCls = 'buy';     badgeTxt = 'BUY';
+    } else if (e.event === 'SELL') {
+      rowCls = 'act-row-sell';    badgeCls = 'sell';    badgeTxt = 'SELL';
+    } else {
+      badgeTxt = e.event || 'HOLD';
+    }
+
+    const qty = e.qty == null ? '—' : Number(e.qty).toLocaleString('en-US');
+    const price = e.price == null ? '—' : fmt$(e.price);
+    const amountVal = e.amount == null ? null : Number(e.amount);
+    const amount = amountVal == null ? '—' : (amountVal >= 0 ? '+' : '-') + fmt$(Math.abs(amountVal));
+    const amountColor = amountVal == null ? 'var(--muted)' : (amountVal >= 0 ? 'var(--accent)' : 'var(--red)');
+
+    return `<tr class="${rowCls}">
+      <td style="white-space:nowrap">${et} ET</td>
+      <td><b>${e.symbol || '—'}</b></td>
+      <td><span class="act-badge ${badgeCls}">${badgeTxt}</span></td>
+      <td style="color:var(--muted)">${e.status || ''}</td>
+      <td class="act-num">${qty}</td>
+      <td class="act-num">${price}</td>
+      <td class="act-num" style="color:${amountColor}">${amount}</td>
+      <td style="color:var(--muted)">${e.detail || ''}</td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>Time (ET)</th><th>Symbol</th><th>Event</th><th>Status</th>
+      <th style="text-align:right">Qty</th><th style="text-align:right">Price</th>
+      <th style="text-align:right">Amount</th><th>Detail</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+/* ── Bootstrap ───────────────────────────────────────────────────────────
+ * Load on page open, then auto-refresh every REFRESH_MS milliseconds.
+ * ─────────────────────────────────────────────────────────────────────── */
+fetchData();
+setInterval(fetchData, REFRESH_MS);
 </script>
 </body>
 </html>

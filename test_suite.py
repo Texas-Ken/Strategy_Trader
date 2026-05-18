@@ -52,6 +52,12 @@ FIXTURE_SETTINGS = {
         "repo_name": "trading-bot",
         "token":     "TEST_TOKEN",
     },
+    "schwab": {
+        "app_key":      "TEST_SCHWAB_KEY",
+        "app_secret":   "TEST_SCHWAB_SECRET",
+        "callback_url": "https://127.0.0.1:8182",
+        "token_path":   "C:\\Temp\\test_schwab_token.json",
+    },
 }
 
 # ---------------------------------------------------------------

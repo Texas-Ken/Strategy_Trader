@@ -2,9 +2,10 @@
 <!--
 ===============================================================
 File:    index.html
-Version: 1.0.0
-Date:    2026-05-13
+Version: 1.0.4
+Date:    2026-05-17
 Author:  Ken + Claude AI
+Update:  Aligned public site with Strategy Trader Trading Vision Doc.
 ===============================================================
 -->
 <html lang="en"><head>
@@ -151,7 +152,7 @@ section { margin-bottom: 56px; scroll-margin-top: 80px; }
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
 }
 .rail-track {
-  position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
 }
 .rail-track::before {
   content: ""; position: absolute; left: 8%; right: 8%; top: 18px; height: 2px;
@@ -270,6 +271,43 @@ table.routing .strat-tag {
 .pos { color: var(--accent); }
 .neg { color: var(--sell); }
 
+/* ── architecture/process visual ─────────────────────────────────────── */
+.flow-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; overflow: hidden;
+}
+.flow-grid {
+  display: grid; grid-template-columns: 1fr 36px 1fr 36px 1fr; gap: 12px;
+  align-items: stretch;
+}
+.flow-col {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; min-height: 190px;
+}
+.flow-head {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px;
+}
+.flow-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.flow-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.flow-list li {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  padding: 7px 8px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.flow-arrow {
+  display: grid; place-items: center; color: var(--accent);
+  font-family: var(--mono); font-size: 24px;
+}
+.flow-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px;
+}
+.flow-card {
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 13px 14px;
+}
+.flow-card b { display: block; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 6px; }
+.flow-card span { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.5; }
+
 /* ── two-col ─────────────────────────────────────────────────────────── */
 .split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
 
@@ -339,6 +377,9 @@ footer {
   .phase-name, .phase-meta { text-align: left; }
   .split { grid-template-columns: 1fr; }
   .chart-meta { grid-template-columns: repeat(2, 1fr); }
+  .flow-grid { grid-template-columns: 1fr; }
+  .flow-arrow { transform: rotate(90deg); min-height: 24px; }
+  .flow-row { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -350,12 +391,13 @@ footer {
       <div class="brand-mark">ST</div>
       <div>
         <div class="brand-name">Strategy Trader</div>
-        <div class="brand-meta">v2.5.1 · paper · alpaca sandbox</div>
+        <div class="brand-meta">v2.12.9 · paper-control · selected candidates</div>
       </div>
     </div>
     <nav class="nav">
       <a href="#overview" class="is-active">Overview</a>
-      <a href="#hypothesis">Hypothesis</a>
+      <a href="#hypothesis">Model</a>
+      <a href="#architecture">Visual</a>
       <a href="#backtest">Backtest</a>
       <a href="#paper">Paper</a>
       <a href="#gate">Gate</a>
@@ -365,7 +407,7 @@ footer {
     </nav>
     <div class="status">
       <a href="dashboard.html" style="font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;transition:opacity .15s" onmouseover="this.style.opacity='.75'" onmouseout="this.style.opacity='1'">Dashboard →</a>
-      <span class="status-pill" id="statusPill"><span class="heartbeat"></span> <span id="statusText">PAPER · SHAKE-OUT</span></span>
+      <span class="status-pill" id="statusPill"><span class="heartbeat"></span> <span id="statusText">PAPER · PHASE 1 LONG</span></span>
       <span class="status-clock" id="clock">— —</span>
     </div>
   </div>
@@ -377,17 +419,17 @@ footer {
 <section id="overview" class="hero">
   <div class="hero-head">
     <div>
-      <div class="hero-eyebrow">a six-week test · monday may 11, 2026</div>
+      <div class="hero-eyebrow">trading vision · paper-control preparation · published may 17, 2026 3:35 pm ct</div>
       <h1>From a <em>$1,000 backtest</em> to a live cockpit by June.</h1>
       <p class="hero-lede">
-        Strategy Trader is a Python intraday system: 5-minute EMA crossovers, RSI confirmation, bracket orders through Alpaca, market data straight from Schwab's SIP tape. Backtest closed Friday at <strong>+40.4%</strong>. Paper trading started Tuesday May 12 and runs through Friday May 15. If the four go/no-go thresholds are met by Friday May 16, a $1,000 live account will open in June.
+        Strategy Trader is a controlled paper-to-live trading system. The goal is not to maximize short-term backtest optics; it is to prove that strategy logic, risk controls, runtime operations, monitoring, release discipline, and Go/No-Go evidence are reliable before any live-money promotion.
       </p>
     </div>
     <div class="hero-stats">
       <div class="stat">
-        <div class="stat-label">Backtest return</div>
-        <div class="stat-value pos">+40.4%</div>
-        <div class="stat-sub">$1,000 → $1,404.37 · 38d</div>
+        <div class="stat-label">Screen50 no-VWAP</div>
+        <div class="stat-value pos">+0.14%</div>
+        <div class="stat-sub">50 candidates · Schwab 5m bars</div>
       </div>
       <div class="stat">
         <div class="stat-label">Paper return</div>
@@ -395,14 +437,14 @@ footer {
         <div class="stat-sub" id="heroPaperSub">updating live</div>
       </div>
       <div class="stat">
-        <div class="stat-label">Trades simulated</div>
-        <div class="stat-value">815</div>
-        <div class="stat-sub">10 symbols · 3 variants</div>
+        <div class="stat-label">Selected candidates</div>
+        <div class="stat-value">10</div>
+        <div class="stat-sub">screen-driven paper watchlist</div>
       </div>
       <div class="stat">
-        <div class="stat-label">Go / no-go</div>
-        <div class="stat-value">Fri May 16</div>
-        <div class="stat-sub">live target · June 2026</div>
+        <div class="stat-label">Current phase</div>
+        <div class="stat-value">Paper</div>
+        <div class="stat-sub">control preparation</div>
       </div>
     </div>
   </div>
@@ -411,67 +453,138 @@ footer {
     <div class="rail-track">
       <div class="phase done" onclick="document.getElementById('backtest').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">✓</div>
-        <div class="phase-name">Backtest</div>
-        <div class="phase-meta">Apr 1 – May 8</div>
-        <div style="text-align:center"><span class="phase-tag">complete · +$404</span></div>
+        <div class="phase-name">Candidate research</div>
+        <div class="phase-meta">May 17</div>
+        <div style="text-align:center"><span class="phase-tag">screen50 complete</span></div>
       </div>
       <div class="phase now" onclick="document.getElementById('paper').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">◐</div>
-        <div class="phase-name">Shake-out</div>
-        <div class="phase-meta">May 13 – May 16</div>
-        <div style="text-align:center"><span class="phase-tag">no critical defects</span></div>
+        <div class="phase-name">Paper control</div>
+        <div class="phase-meta">May 18 onward</div>
+        <div style="text-align:center"><span class="phase-tag">selected candidates</span></div>
       </div>
       <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">○</div>
-        <div class="phase-name">Control</div>
+        <div class="phase-name">Control observation</div>
         <div class="phase-meta">May 19 – May 30</div>
-        <div style="text-align:center"><span class="phase-tag">10% margin · 2 weeks</span></div>
+        <div style="text-align:center"><span class="phase-tag">+$1/day target</span></div>
       </div>
       <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">?</div>
-        <div class="phase-name">Go-live prep</div>
-        <div class="phase-meta">May 31 – Jun 1</div>
-        <div style="text-align:center"><span class="phase-tag">tech review</span></div>
+        <div class="phase-name">Git + VPS shakeout</div>
+        <div class="phase-meta">May 23</div>
+        <div style="text-align:center"><span class="phase-tag">paper only</span></div>
       </div>
       <div class="phase upcoming" onclick="document.getElementById('live').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">$</div>
-        <div class="phase-name">Live</div>
-        <div class="phase-meta">Jun 2</div>
-        <div style="text-align:center"><span class="phase-tag">$1,000 account</span></div>
+        <div class="phase-name">Go decision</div>
+        <div class="phase-meta">after evidence</div>
+        <div style="text-align:center"><span class="phase-tag">formal gate</span></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── HYPOTHESIS ─────────────────────────────────────────────────── -->
+<!-- ── OPERATING VISION ────────────────────────────────────────────── -->
 <section id="hypothesis">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 0 · hypothesis</div>
-      <h2 class="section-title">strategies.json — four variants on one signal</h2>
+      <div class="section-eyebrow">vision · operating model</div>
+      <h2 class="section-title">Boring, visible, repeatable</h2>
     </div>
-    <div class="section-aside">5-min EMA crossover · RSI(14) confirmation · 2% stop · 2R target</div>
+    <div class="section-aside">Schwab data · Alpaca execution · S3 dashboard · release governance</div>
   </div>
   <div class="cards" style="grid-template-columns:repeat(4,1fr)">
     <div class="card">
-      <div class="card-l"><span class="card-name">V1 · Baseline</span><span class="card-state">6 syms</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 70/30 · fixed 2% stop</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Classic Wilder thresholds — fires only on strong, sustained moves.</div>
+      <div class="card-l"><span class="card-name">Strategy</span><span class="card-state">long</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">EMA20/EMA50 · RSI 50-70 · completed 5m bars</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">BUY requires crossover, close above both EMAs, and momentum confirmation. SELL is long-exit only.</div>
     </div>
     <div class="card">
-      <div class="card-l"><span class="card-name">V2 · Tight RSI</span><span class="card-state">3 syms</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 60/40 · fixed 2% stop</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Tighter confirmation — fewer trades, higher average quality.</div>
+      <div class="card-l"><span class="card-name">Risk</span><span class="card-state">guarded</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">$250 max order · $400 max open · $100 daily lockout</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">The Alpaca paper balance is larger, but the system sizes against a $1,000 working-balance framework.</div>
     </div>
     <div class="card warn">
-      <div class="card-l"><span class="card-name">V3 · Trend filter</span><span class="card-state">2 syms</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">20/50 EMA · RSI 70/30 · 200 EMA gate</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Only trade with the dominant trend — avoid counter-trend fades.</div>
+      <div class="card-l"><span class="card-name">Operations</span><span class="card-state">paper</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">8:20 AM CT start · dashboard monitor · EOD flatten</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">No code changes during market hours except critical hotfix, quit, or explicit unwind.</div>
     </div>
     <div class="card fail">
-      <div class="card-l"><span class="card-name">V4 · Full stack</span><span class="card-state">unused</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">Tight RSI + 200 EMA + 1.5× ATR stop</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">No symbol scored best here — still unvalidated as of May 10.</div>
+      <div class="card-l"><span class="card-name">Governance</span><span class="card-state">next</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">Release notes · Git baseline · VPS shakeout</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Required before live-money execution. VPS paper shakeout targeted for May 23.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HIGH LEVEL VISUAL ─────────────────────────────────────────────── -->
+<section id="architecture">
+  <div class="section-head">
+    <div>
+      <div class="section-eyebrow">components · process flow</div>
+      <h2 class="section-title">How Strategy Trader moves from research to controlled execution</h2>
+    </div>
+    <div class="section-aside">screen inputs → Schwab backtest → trader runtime → dashboard/governance</div>
+  </div>
+
+  <div class="flow-panel">
+    <div class="flow-grid">
+      <div class="flow-col">
+        <div class="flow-head">research inputs</div>
+        <div class="flow-title">Candidate sources</div>
+        <ul class="flow-list">
+          <li>Finviz screen · momentum / volatility</li>
+          <li>Merrill screen · 3-month change / SMA distance</li>
+          <li>Schwab screen · broader industry-relative candidates</li>
+          <li>Manual review removes ETFs and unsuitable names</li>
+        </ul>
+      </div>
+
+      <div class="flow-arrow">→</div>
+
+      <div class="flow-col">
+        <div class="flow-head">selection engine</div>
+        <div class="flow-title">Backtest and shortlist</div>
+        <ul class="flow-list">
+          <li>Schwab 5-minute bars are the research data source</li>
+          <li>EMA20/EMA50 + RSI confirmation is tested</li>
+          <li>No-VWAP engine result remains the live baseline</li>
+          <li>Top 10 selected candidates feed the paper watchlist</li>
+        </ul>
+      </div>
+
+      <div class="flow-arrow">→</div>
+
+      <div class="flow-col">
+        <div class="flow-head">paper execution</div>
+        <div class="flow-title">Trader runtime</div>
+        <ul class="flow-list">
+          <li>Task Scheduler starts at 8:20 AM CT</li>
+          <li>Schwab completed 5-minute bars drive signals</li>
+          <li>Alpaca bracket orders execute trades</li>
+          <li>EOD flatten, alerts, and data.json publish close the loop</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-card">
+        <b>Risk controls</b>
+        <span>$1,000 working balance · $250 max order · $400 max open trade value · $100 daily lockout.</span>
+      </div>
+      <div class="flow-card">
+        <b>Monitoring</b>
+        <span>Dashboard, startup banner, activity log, alerts, and daily operator notes provide control evidence.</span>
+      </div>
+      <div class="flow-card">
+        <b>Governance</b>
+        <span>Release notes, Git baseline, rollback plan, and no market-hours code changes before live readiness.</span>
+      </div>
+      <div class="flow-card">
+        <b>Future runtime</b>
+        <span>AWS Lightsail Windows VPS is targeted for 5/23 paper shakeout before any live-money use.</span>
+      </div>
     </div>
   </div>
 </section>
@@ -481,17 +594,17 @@ footer {
   <div class="section-head">
     <div>
       <div class="section-eyebrow">phase 1 · complete</div>
-      <h2 class="section-title">Equity curve · backtest, paper, projected live</h2>
+      <h2 class="section-title">Candidate research and paper-control baseline</h2>
     </div>
     <div class="section-aside">
-      run 1 apr 2026 – 8 may 2026<br>
-      10 symbols · 3 variants · 815 trades
+      Finviz + Merrill + Schwab screens<br>
+      50 candidates · Schwab 5-minute bars
     </div>
   </div>
 
   <div class="panel">
     <div class="panel-head">
-      <div class="panel-title">Daily closing balance</div>
+      <div class="panel-title">Illustrative journey from research to live readiness</div>
       <div class="toggles">
         <button class="toggle on" data-series="backtest">Backtest</button>
         <button class="toggle on" data-series="paper">Paper</button>
@@ -502,15 +615,15 @@ footer {
       <svg id="equity-chart" viewBox="0 0 1200 360" preserveAspectRatio="none" style="width:100%;height:360px;display:block"></svg>
     </div>
     <div class="chart-legend">
-      <span><i class="sw" style="background:var(--accent)"></i>Backtest · realized</span>
-      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper · this week</span>
-      <span><i class="sw" style="background:var(--data);opacity:.4"></i>Live · forecast band (June)</span>
+      <span><i class="sw" style="background:var(--accent)"></i>Research baseline</span>
+      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper control</span>
+      <span><i class="sw" style="background:var(--data);opacity:.4"></i>VPS/live-readiness path</span>
     </div>
     <div class="chart-meta">
-      <div><div class="l">Open</div><div class="v">$1,000.00</div></div>
-      <div><div class="l">Peak</div><div class="v pos">$1,408.50</div></div>
-      <div><div class="l">Close · May 8</div><div class="v pos">$1,404.37</div></div>
-      <div><div class="l">Max drawdown</div><div class="v">−1.4%</div></div>
+      <div><div class="l">Framework</div><div class="v">$1,000.00</div></div>
+      <div><div class="l">Target</div><div class="v pos">+$1/day</div></div>
+      <div><div class="l">Selected</div><div class="v pos">10 symbols</div></div>
+      <div><div class="l">VPS target</div><div class="v">May 23</div></div>
     </div>
   </div>
 </section>
@@ -519,35 +632,35 @@ footer {
 <section id="gate">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 3 · friday may 16</div>
+      <div class="section-eyebrow">governance · go/no-go evidence</div>
       <h2 class="section-title">Go / no-go scorecard</h2>
     </div>
-    <div class="section-aside">all 4 must pass · current = backtest</div>
+    <div class="section-aside">screen50 no-VWAP baseline · paper evidence still required</div>
   </div>
   <div class="cards">
     <div class="card">
-      <div class="card-l"><span class="card-name">Win rate</span><span class="card-state">GO</span></div>
-      <div class="card-value">51%</div>
-      <div class="card-thresh"><span>threshold &gt; 40%</span><span>+11 pp</span></div>
-      <div class="card-bar"><i style="width:78%"></i></div>
+      <div class="card-l"><span class="card-name">Win rate</span><span class="card-state">WATCH</span></div>
+      <div class="card-value">29.41%</div>
+      <div class="card-thresh"><span>informational &gt; 40%</span><span>paper validation needed</span></div>
+      <div class="card-bar"><i style="width:48%"></i></div>
     </div>
     <div class="card">
       <div class="card-l"><span class="card-name">Implied R : R</span><span class="card-state">GO</span></div>
-      <div class="card-value">1.98 : 1</div>
-      <div class="card-thresh"><span>threshold &gt; 1.5</span><span>+0.48</span></div>
+      <div class="card-value">2.41 : 1</div>
+      <div class="card-thresh"><span>threshold &gt; 1.5</span><span>strong expectancy</span></div>
       <div class="card-bar"><i style="width:82%"></i></div>
     </div>
     <div class="card">
-      <div class="card-l"><span class="card-name">Max drawdown</span><span class="card-state">GO</span></div>
-      <div class="card-value">−1.4%</div>
-      <div class="card-thresh"><span>threshold &lt; 5%</span><span>3.6 pp clear</span></div>
-      <div class="card-bar"><i style="width:28%"></i></div>
+      <div class="card-l"><span class="card-name">Max drawdown</span><span class="card-state">WATCH</span></div>
+      <div class="card-value">−5.85%</div>
+      <div class="card-thresh"><span>target &lt; 5%</span><span>slightly above</span></div>
+      <div class="card-bar"><i style="width:68%"></i></div>
     </div>
     <div class="card">
       <div class="card-l"><span class="card-name">Total return</span><span class="card-state">GO</span></div>
-      <div class="card-value pos">+40.4%</div>
-      <div class="card-thresh"><span>threshold &gt; 0%</span><span>+40.4 pp</span></div>
-      <div class="card-bar"><i style="width:96%"></i></div>
+      <div class="card-value pos">+0.14%</div>
+      <div class="card-thresh"><span>threshold &gt; 0%</span><span>barely positive</span></div>
+      <div class="card-bar"><i style="width:52%"></i></div>
     </div>
   </div>
 </section>
@@ -556,16 +669,16 @@ footer {
 <section id="paper">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 2 · starts tue may 12</div>
-      <h2 class="section-title">Paper trading cockpit · 5-day shakedown</h2>
+      <div class="section-eyebrow">phase 1 · long-only paper</div>
+      <h2 class="section-title">Paper trading cockpit · controlled operations</h2>
     </div>
-    <div class="section-aside">alpaca sandbox · same code path as live</div>
+    <div class="section-aside">Alpaca paper · Schwab data · selected candidates</div>
   </div>
   <div class="split">
     <div class="panel">
       <div class="panel-head">
-        <div class="panel-title">Tick feed · sample of opening hour</div>
-        <div class="panel-sub">simulated for preview · resets at 09:30 ET</div>
+        <div class="panel-title">Operating checks · market day cadence</div>
+        <div class="panel-sub">pre-market, market-hours, post-market controls</div>
       </div>
       <div class="live-panel" id="tickfeed">
         <!-- filled by JS -->
@@ -573,8 +686,8 @@ footer {
     </div>
     <div class="panel">
       <div class="panel-head">
-        <div class="panel-title">Weekly P&amp;L by strategy</div>
-        <div class="panel-sub">backtest, $1,000 base</div>
+        <div class="panel-title">Weekly evidence targets</div>
+        <div class="panel-sub">$1,000 working-balance framework</div>
       </div>
       <div class="weekly-bars" id="weekly"></div>
     </div>
@@ -585,18 +698,18 @@ footer {
 <section>
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">routing · strategies.json</div>
-      <h2 class="section-title">Symbol → strategy assignments</h2>
+      <div class="section-eyebrow">watchlist · selected candidates</div>
+      <h2 class="section-title">Top 10 selected candidates</h2>
     </div>
-    <div class="section-aside">each symbol routed to its top-scoring variant</div>
+    <div class="section-aside">from 50-symbol Finviz / Merrill / Schwab research set</div>
   </div>
   <div class="table-wrap">
     <table class="routing">
       <thead>
         <tr>
           <th>Symbol</th>
-          <th>Strategy</th>
-          <th>Return</th>
+          <th>Source</th>
+          <th>No-VWAP P&L</th>
           <th>Win rate</th>
           <th>Trades</th>
           <th>Notes</th>
@@ -611,10 +724,10 @@ footer {
 <section id="live">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 4 · june 2026</div>
-      <h2 class="section-title">Going live</h2>
+      <div class="section-eyebrow">runtime · release governance</div>
+      <h2 class="section-title">Path to live readiness</h2>
     </div>
-    <div class="section-aside">$1,000 account · base url swap · same code</div>
+    <div class="section-aside">Git · release notes · VPS paper shakeout · formal Go decision</div>
   </div>
   <div class="split">
     <div class="panel" style="padding:24px">
@@ -625,14 +738,14 @@ footer {
     <div class="panel">
       <div class="panel-head">
         <div class="panel-title">Caveats &amp; open risks</div>
-        <div class="panel-sub">noted at backtest close · 10 may 2026</div>
+        <div class="panel-sub">paper-control preparation · May 17</div>
       </div>
       <ul class="caveats">
-        <li>SBLK recorded 0% win rate across 7 trades — consider removing from live watchlist.</li>
-        <li>Backtest used paper-fill assumptions; real fills will differ, especially for thinly traded GRRR.</li>
-        <li>+40.4% came from 10 symbols at high frequency; live caps at 2 concurrent positions (40% equity) — per-session returns will be lower.</li>
-        <li>Schwab refresh token expires every 7 days — re-auth scheduled for Saturday mornings.</li>
-        <li>Full-stack variant (ATR stop + trend filter + tight RSI) was not tested on any symbol — still unvalidated.</li>
+        <li>Selected-candidate backtest is only a baseline; paper trading must confirm real behavior.</li>
+        <li>Win rate and drawdown remain watch items despite favorable reward-to-risk.</li>
+        <li>VWAP remains research-only; live engine still runs the current EMA/RSI logic.</li>
+        <li>Schwab refresh token expires every 7 days and must be refreshed before the trading week.</li>
+        <li>Live execution should not depend on a development PC; VPS paper shakeout is targeted for May 23.</li>
       </ul>
     </div>
   </div>
@@ -648,13 +761,13 @@ footer {
     <div class="section-aside">tracked from go-live · Mondays at 18:00 ET</div>
   </div>
   <div class="cards" style="grid-template-columns:repeat(4,1fr)">
-    <div class="card"><div class="card-l"><span class="card-name">Equity</span></div><div class="card-value">—</div><div class="card-thresh"><span>weekly mark</span><span>updates from June</span></div></div>
-    <div class="card"><div class="card-l"><span class="card-name">Trailing 4w return</span></div><div class="card-value">—</div><div class="card-thresh"><span>vs backtest +40%</span><span>—</span></div></div>
-    <div class="card"><div class="card-l"><span class="card-name">Trailing 4w WR</span></div><div class="card-value">—</div><div class="card-thresh"><span>vs backtest 51%</span><span>—</span></div></div>
-    <div class="card"><div class="card-l"><span class="card-name">Active drawdown</span></div><div class="card-value">—</div><div class="card-thresh"><span>kill switch @ 5%</span><span>—</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Working balance</span></div><div class="card-value">—</div><div class="card-thresh"><span>$1,000 framework</span><span>updates live</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Open P&L</span></div><div class="card-value">—</div><div class="card-thresh"><span>paper positions</span><span>—</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Exposure</span></div><div class="card-value">—</div><div class="card-thresh"><span>cap 40%</span><span>—</span></div></div>
+    <div class="card"><div class="card-l"><span class="card-name">Profit target</span></div><div class="card-value">+$1/day</div><div class="card-thresh"><span>average business day</span><span>control phase</span></div></div>
   </div>
   <p style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px">
-    Once live, this section becomes the source of truth: weekly equity prints, rolling win-rate, active drawdown, and any retired symbols. If trailing-4w drawdown crosses 5%, the system halts and reverts to paper.
+    During paper control, this section tracks whether the system is operating within the $1,000 framework, improving toward the +$1/day target, and staying inside risk limits.
   </p>
 </section>
 
@@ -665,12 +778,12 @@ footer {
       <div class="section-eyebrow">under the hood</div>
       <h2 class="section-title">System</h2>
     </div>
-    <div class="section-aside">six python modules · single-responsibility</div>
+    <div class="section-aside">Python trader · Schwab data · Alpaca execution · S3 dashboard</div>
   </div>
   <div class="cards" style="grid-template-columns:repeat(3,1fr);gap:12px">
     <div class="card">
       <div class="card-l"><span class="card-name">Alpaca_Trader.py</span><span class="card-state">core</span></div>
-      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Main loop · signals · order execution · risk controls</div>
+      <div style="font-size:12.5px;line-height:1.5;color:var(--text);font-family:var(--mono)">Main loop · selected candidates · signals · order execution · risk controls</div>
     </div>
     <div class="card">
       <div class="card-l"><span class="card-name">schwab_data.py</span><span class="card-state">data</span></div>
@@ -698,8 +811,8 @@ footer {
 </main>
 
 <footer>
-  <span>Strategy Trader — built &amp; maintained by Kenneth · paper trading on Alpaca sandbox</span>
-  <span>Report generated 10 May 2026 · curve to 8 May</span>
+  <span>Strategy Trader — paper-control trading vision · Alpaca execution · Schwab data</span>
+  <span>Published 17 May 2026 3:35 PM CT · trader v2.12.9 · dashboard v2.0.10 · site v1.0.4</span>
 </footer>
 
 <script>
@@ -713,15 +826,13 @@ function tickClock() {
 tickClock(); setInterval(tickClock, 1000);
 
 /* ── equity curve ──────────────────────────────────────────────────── */
-// Backtest series from PDF, key points interpolated to ~38 daily values.
+// Vision curve: illustrative paper-control path, not a performance promise.
 const BACKTEST = [
-  1000.00, 1006.20, 1014.50, 1020.80, 1031.10, 1042.30, 1049.70, 1057.00, // Apr 1-8
-  1051.20, 1043.80, 1041.40, 1038.10, 1036.00,                            // Apr 9-13 (pullback)
-  1046.20, 1058.30, 1071.50, 1083.10, 1095.40,                            // Apr 14-18
-  1110.20, 1132.80, 1158.00, 1190.40, 1218.30, 1251.50, 1278.80, 1295.10, 1322.40, 1352.00,  // Apr 21-30 (accel)
-  1374.20, 1391.50, 1408.50,                                              // May 1-3 (peak)
-  1402.10, 1393.20, 1359.60,                                              // May 4-6 (drawdown ~-49 around May 5)
-  1376.80, 1404.37                                                        // May 7-8 recovery
+  1000.00, 1000.80, 999.90, 1001.30, 1002.10,
+  1001.40, 1003.20, 1004.10, 1003.70, 1005.00,
+  1006.10, 1005.40, 1007.20, 1008.00, 1008.90,
+  1007.80, 1009.50, 1010.40, 1011.20, 1010.70,
+  1012.00, 1013.10
 ];
 // Paper days (5) — placeholder forecast band centered around backtest close
 const PAPER_DAYS = 5;
@@ -739,12 +850,12 @@ function drawEquity() {
   const liveLo = close, liveHi = close * 1.07;
   const totalDays = BACKTEST.length + PAPER_DAYS + LIVE_DAYS;
   const xs = (i) => padL + (i / (totalDays - 1)) * (W - padL - padR);
-  const yMin = 980, yMax = 1480;
+  const yMin = 990, yMax = 1040;
   const ys = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
 
   let html = '';
   // gridlines + y-labels
-  for (let v = 1000; v <= 1450; v += 100) {
+  for (let v = 990; v <= 1040; v += 10) {
     html += `<line x1="${padL}" y1="${ys(v)}" x2="${W - padR}" y2="${ys(v)}" stroke="var(--hair)" />`;
     html += `<text x="${padL - 8}" y="${ys(v) + 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--dim)">$${v.toLocaleString()}</text>`;
   }
@@ -753,13 +864,11 @@ function drawEquity() {
 
   // x labels
   const ticks = [
-    { i: 0,  l: 'Apr 1' },
-    { i: 9,  l: 'Apr 10' },
-    { i: 18, l: 'Apr 21' },
-    { i: 27, l: 'Apr 30' },
-    { i: 35, l: 'May 8' },
-    { i: BACKTEST.length + 4, l: 'May 15' },
-    { i: BACKTEST.length + PAPER_DAYS + 6, l: 'Jun 6' },
+    { i: 0,  l: 'May 18' },
+    { i: 5,  l: 'May 23' },
+    { i: 10, l: 'May 28' },
+    { i: BACKTEST.length + 4, l: 'Paper' },
+    { i: BACKTEST.length + PAPER_DAYS + 6, l: 'Go path' },
   ];
   ticks.forEach(t => {
     html += `<line x1="${xs(t.i)}" y1="${H - padB}" x2="${xs(t.i)}" y2="${H - padB + 4}" stroke="var(--border-s)" />`;
@@ -791,11 +900,11 @@ function drawEquity() {
   // peak annotation
   const peakIdx = BACKTEST.indexOf(Math.max(...BACKTEST));
   html += `<circle cx="${xs(peakIdx)}" cy="${ys(BACKTEST[peakIdx])}" r="4" fill="var(--accent)" />`;
-  html += `<text x="${xs(peakIdx) + 8}" y="${ys(BACKTEST[peakIdx]) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">peak $1,408.50</text>`;
+  html += `<text x="${xs(peakIdx) + 8}" y="${ys(BACKTEST[peakIdx]) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">target path +$1/day</text>`;
 
   // paper band (dashed horizontal corridor)
   html += `<rect data-series="paper" x="${xStartPaper}" y="${ys(paperHi)}" width="${xStartLive - xStartPaper}" height="${ys(paperLo) - ys(paperHi)}" fill="color-mix(in oklab, var(--warn) 16%, transparent)" stroke="var(--warn)" stroke-dasharray="4 4" />`;
-  html += `<text data-series="paper" x="${xStartPaper + 8}" y="${ys(paperHi) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">target: hold ≥ $1,000 · pass 4/4</text>`;
+  html += `<text data-series="paper" x="${xStartPaper + 8}" y="${ys(paperHi) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">paper evidence: stable runtime + controlled risk</text>`;
 
   // live forecast — fanning band
   let pathHi = `M ${xs(BACKTEST.length + PAPER_DAYS)} ${ys(close)}`;
@@ -851,12 +960,9 @@ document.querySelectorAll('.toggle').forEach(btn => {
 
 /* ── weekly bars ───────────────────────────────────────────────────── */
 const WEEKLY = [
-  { w: "Mar 31", base:  35.27, tight:  -7.79, trend:  -3.88 },
-  { w: "Apr 7",  base: -19.67, tight:  40.47, trend: -12.09 },
-  { w: "Apr 14", base:  46.99, tight:  35.95, trend: -23.55 },
-  { w: "Apr 21", base: 103.99, tight:  10.87, trend:  23.38 },
-  { w: "Apr 28", base:  59.63, tight:  44.55, trend:  39.33 },
-  { w: "May 5",  base:  44.31, tight:  -5.22, trend:  -8.17 },
+  { w: "May 18", base:   5.00, tight:   0.00, trend:   0.00 },
+  { w: "May 25", base:   5.00, tight:   0.00, trend:   0.00 },
+  { w: "Goal",   base:  10.00, tight:   0.00, trend:   0.00 },
 ];
 function drawWeekly() {
   const max = 180;
@@ -891,9 +997,7 @@ function drawWeekly() {
   });
   // legend
   html += `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--hair);display:flex;gap:18px;font-size:11px;color:var(--muted)">
-    <span><i style="display:inline-block;width:10px;height:10px;background:var(--data);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Baseline</span>
-    <span><i style="display:inline-block;width:10px;height:10px;background:var(--accent);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Tight RSI</span>
-    <span><i style="display:inline-block;width:10px;height:10px;background:var(--warn);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Trend filter</span>
+    <span><i style="display:inline-block;width:10px;height:10px;background:var(--data);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Target working-balance gain</span>
   </div>`;
   el.innerHTML = html;
 }
@@ -901,21 +1005,21 @@ drawWeekly();
 
 /* ── routing table ─────────────────────────────────────────────────── */
 const ROUTING = [
-  { sym: "LWLG", strat: "Baseline",    ret: "+10.50%", wr: "47.5%", n: 61, note: "Top backtest performer" },
-  { sym: "POET", strat: "Baseline",    ret:  "+7.53%", wr: "45.5%", n: 55, note: "Steady contributor" },
-  { sym: "GRRR", strat: "Baseline",    ret:    "—",   wr:   "—",   n: "—", note: "Manual add · primary live symbol" },
-  { sym: "BKU",  strat: "Baseline",    ret:  "+3.14%", wr: "100%",  n:  5, note: "Manual add · small sample" },
-  { sym: "SBLK", strat: "Baseline",    ret:    "—",   wr:   "0%",   n:  7, note: "⚠ 0% WR in prior — review for live" },
-  { sym: "FLY",  strat: "Tight RSI",   ret:  "+5.43%", wr: "54.5%", n: 22 },
-  { sym: "CYPH", strat: "Tight RSI",   ret:  "+5.04%", wr: "57.9%", n: 19 },
-  { sym: "LXRX", strat: "Tight RSI",   ret:  "+4.88%", wr: "77.8%", n:  9 },
-  { sym: "ABCL", strat: "Trend filter",ret:  "+5.98%", wr: "61.1%", n: 18 },
-  { sym: "FCEL", strat: "Trend filter",ret:  "+5.10%", wr: "45.5%", n: 33 },
+  { sym: "CCCC", strat: "Schwab",        ret: "+$30.24", wr: "62.5%", n: 8, note: "Top selected candidate" },
+  { sym: "HPP",  strat: "Finviz+Schwab", ret: "+$21.22", wr: "66.7%", n: 6, note: "Selected candidate" },
+  { sym: "MARA", strat: "Finviz+Schwab", ret: "+$20.78", wr: "75.0%", n: 4, note: "Selected candidate" },
+  { sym: "HCWB", strat: "Finviz+Schwab", ret: "+$16.02", wr: "100%",  n: 2, note: "Small sample" },
+  { sym: "AGPU", strat: "Finviz+Merrill",ret: "+$15.78", wr: "100%",  n: 2, note: "Screen overlap" },
+  { sym: "CHGG", strat: "Finviz+Schwab", ret: "+$13.20", wr: "50.0%", n: 6, note: "Selected candidate" },
+  { sym: "ZIP",  strat: "Finviz+Schwab", ret: "+$12.15", wr: "50.0%", n: 4, note: "VWAP result stronger; live engine remains no-VWAP" },
+  { sym: "CDXS", strat: "Schwab",        ret: "+$12.04", wr: "66.7%", n: 3, note: "Selected candidate" },
+  { sym: "BW",   strat: "Schwab",        ret:  "+$9.69", wr: "50.0%", n: 4, note: "VWAP result stronger; live engine remains no-VWAP" },
+  { sym: "BLZE", strat: "Schwab",        ret:  "+$8.17", wr: "100%",  n: 1, note: "Small sample" },
 ];
 function stratClass(s) {
-  if (s === "Baseline") return "tag-base";
-  if (s === "Tight RSI") return "tag-tight";
-  if (s === "Trend filter") return "tag-trend";
+  if (s.includes("Finviz")) return "tag-base";
+  if (s.includes("Merrill")) return "tag-tight";
+  if (s.includes("Schwab")) return "tag-trend";
   return "tag-flag";
 }
 function drawRouting() {
@@ -934,16 +1038,14 @@ drawRouting();
 
 /* ── tick feed (simulated sample) ──────────────────────────────────── */
 const TICKS = [
-  { t: "09:30:04", sym: "GRRR", a: "scan",  meta: "EMA20=5.42 · EMA50=5.39 · RSI=58", r: "—" },
-  { t: "09:31:09", sym: "POET", a: "scan",  meta: "no cross",                          r: "—" },
-  { t: "09:34:21", sym: "LWLG", a: "BUY",   meta: "qty 53 · entry $3.74 · stop $3.67", r: "+0.00R" },
-  { t: "09:34:22", sym: "LWLG", a: "skip",  meta: "exposure 38% → 58% would breach 40%", r: "—" },
-  { t: "09:38:55", sym: "FLY",  a: "BUY",   meta: "qty 28 · entry $7.10 · stop $6.96", r: "+0.00R" },
-  { t: "09:44:12", sym: "ABCL", a: "scan",  meta: "RSI 71 → reject",                   r: "—" },
-  { t: "09:52:30", sym: "FLY",  a: "SELL",  meta: "TP hit $7.38 · +$7.84",             r: "+2.0R" },
-  { t: "10:03:08", sym: "GRRR", a: "BUY",   meta: "qty 81 · entry $4.92 · stop $4.82", r: "+0.00R" },
-  { t: "10:18:44", sym: "LWLG", a: "SELL",  meta: "SL hit $3.67 · −$3.71",             r: "−1.0R" },
-  { t: "10:25:01", sym: "CYPH", a: "BUY",   meta: "qty 47 · entry $4.21 · stop $4.13", r: "+0.00R" },
+  { t: "08:20 CT", sym: "SYS",  a: "scan", meta: "Task Scheduler starts trader", r: "pre-market" },
+  { t: "08:21 CT", sym: "SYS",  a: "scan", meta: "Confirm v2.12.9 and selected candidates", r: "check" },
+  { t: "08:22 CT", sym: "SYS",  a: "scan", meta: "Schwab token warning absent; SOD reconcile clean", r: "check" },
+  { t: "08:30 CT", sym: "MKT",  a: "scan", meta: "Market open; completed 5-minute bars only", r: "live paper" },
+  { t: "Market",   sym: "RISK", a: "skip", meta: "No code changes unless critical hotfix", r: "control" },
+  { t: "Market",   sym: "RISK", a: "skip", meta: "$250 max order; $400 max open trade value", r: "guard" },
+  { t: "14:50 CT", sym: "EOD",  a: "SELL", meta: "EOD flatten at T-10 minutes", r: "audit" },
+  { t: "Close",    sym: "LOG",  a: "scan", meta: "Record anomalies and compare actual vs expected", r: "review" },
 ];
 function actionClass(a) {
   if (a === 'BUY')  return 'buy';
@@ -966,12 +1068,11 @@ drawTicks();
 
 /* ── timeline ──────────────────────────────────────────────────────── */
 const TIMELINE = [
-  { d: "Tue May 12",  t: "Paper trading begins",          b: "09:30 ET market open · Schwab SIP data feed live · Alpaca paper sandbox · same code path as live · base_url=paper-api.alpaca.markets · STARTUP email sent at 09:25 ET. BKU (4 shares) and ABCL (40 shares) open positions carried into day 1.", k: "now" },
-  { d: "Tue–Thu",     t: "Daily review",                  b: "Each evening: trade_logger.get_summary() vs the 4 thresholds. Notable misses get logged here, not patched mid-week.", k: "" },
-  { d: "Fri May 15",  t: "Paper close",                   b: "Final trade_logger.get_summary() at 16:00 ET. Weekend used to compare vs backtest expectations.", k: "" },
-  { d: "Fri May 16",  t: "Go / no-go review",             b: "Run the scorecard against trade_logger. All 4 thresholds must hold OR go back to paper for another week.", k: "" },
-  { d: "Sat May 17",  t: "Pre-flight if GO",              b: "Switch base_url to https://api.alpaca.markets · confirm live API keys · settle $1,000 buying power · run manage_config.py validate.", k: "" },
-  { d: "Early June",  t: "First live tick",               b: "Start with the leanest watchlist: GRRR primary, LWLG and POET as secondary. Reassess weekly.", k: "" },
+  { d: "May 18",      t: "Paper run selected candidates", b: "Trader v2.12.9 and dashboard v2.0.10 verified with CCCC, HPP, MARA, HCWB, AGPU, CHGG, ZIP, CDXS, BW, BLZE.", k: "now" },
+  { d: "Week of May 19", t: "Control observation",        b: "Daily notes, actual-vs-expected review, and no mid-session tuning.", k: "" },
+  { d: "May 23",      t: "Git + VPS shakeout",            b: "Create stable release tag, set up Windows VPS for paper runtime, and protect secrets from Git.", k: "" },
+  { d: "End of week", t: "One-week VWAP research",        b: "Compare actual paper trades against no-VWAP and with-VWAP one-week backtests.", k: "" },
+  { d: "Go decision", t: "Live readiness decision",       b: "Promote only if trading evidence, operational evidence, and process evidence are green.", k: "" },
 ];
 function drawTimeline() {
   const html = TIMELINE.map((x, i) => `
@@ -986,7 +1087,7 @@ drawTimeline();
 
 /* ── scrollspy nav ─────────────────────────────────────────────────── */
 const navLinks = document.querySelectorAll('.nav a');
-const sections = ['overview','hypothesis','backtest','paper','gate','live','ongoing','system'].map(id => document.getElementById(id));
+const sections = ['overview','hypothesis','architecture','backtest','paper','gate','live','ongoing','system'].map(id => document.getElementById(id));
 window.addEventListener('scroll', () => {
   const y = window.scrollY + 120;
   let active = sections[0];
@@ -1016,8 +1117,9 @@ async function fetchLiveData() {
 
     // Hero paper return card — from live equity vs $1000 start
     const fmt$ = v => '$' + v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-    if (a.equity) {
-      const eq       = parseFloat(a.equity);
+    const workingBalance = a.working_balance !== undefined ? parseFloat(a.working_balance) : parseFloat(a.equity || 0);
+    if (workingBalance) {
+      const eq       = workingBalance;
       const start    = 1000.00;
       const ret      = ((eq - start) / start) * 100;
       const retSign  = ret >= 0 ? '+' : '';
@@ -1035,16 +1137,16 @@ async function fetchLiveData() {
     // Status pill — phase-aware label, red alert when equity < $1,000
     const pill = document.getElementById('statusPill');
     const txt  = document.getElementById('statusText');
-    if (pill && txt && a.equity) {
-      const eq      = parseFloat(a.equity);
+    if (pill && txt && workingBalance) {
+      const eq      = workingBalance;
       const eqDisp  = '$' + eq.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 
       // Phase by current date (America/New_York is implicit — page viewer's local clock is fine for marketing copy)
       const now = new Date();
-      let phase = 'LIVE';
-      if (now < new Date(2026,4,17)) phase = 'SHAKE-OUT';        // before May 17
-      else if (now < new Date(2026,4,31)) phase = 'CONTROL';      // before May 31
-      else if (now < new Date(2026,5,2))  phase = 'PREP';         // before Jun 2
+      let phase = 'GO DECISION';
+      if (now < new Date(2026,4,23)) phase = 'PAPER CONTROL';
+      else if (now < new Date(2026,4,31)) phase = 'VPS SHAKEOUT';
+      else if (now < new Date(2026,5,2))  phase = 'PREP';
 
       const prefix = mkt ? 'PAPER · ' + phase : 'PAPER · CLOSED';
       txt.textContent = prefix + ' · ' + eqDisp;
@@ -1060,9 +1162,8 @@ async function fetchLiveData() {
 
     // Ongoing section cards — populate with live account data
     const ongoingCards = document.querySelectorAll('#ongoing .cards .card');
-    if (ongoingCards.length >= 4 && a.equity) {
-      const eq    = parseFloat(a.equity);
-      const bp    = parseFloat(a.buying_power || 0);
+    if (ongoingCards.length >= 4 && workingBalance) {
+      const eq    = workingBalance;
       const exp   = parseFloat(a.exposure_pct || 0);
 
       // Total open P&L from positions
@@ -1088,11 +1189,11 @@ async function fetchLiveData() {
       ongoingCards[2].querySelector('.card-thresh').innerHTML =
         `<span>cap: ${a.exposure_cap || 40}%</span><span>${exp >= (a.exposure_cap || 40) ? '⚠ AT CAP' : 'within limit'}</span>`;
 
-      // Card 3: Buying power
-      ongoingCards[3].querySelector('.card-value').textContent = fmt$(bp);
-      ongoingCards[3].querySelector('.card-name').textContent  = 'Buying power';
+      // Card 3: Profit target
+      ongoingCards[3].querySelector('.card-value').textContent = '+$1/day';
+      ongoingCards[3].querySelector('.card-name').textContent  = 'Profit target';
       ongoingCards[3].querySelector('.card-thresh').innerHTML =
-        `<span>${((bp/eq)*100).toFixed(1)}% of equity</span><span>paper</span>`;
+        `<span>average business day</span><span>control phase</span>`;
     }
 
     // Footer timestamp
