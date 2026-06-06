@@ -1,0 +1,9 @@
+{
+  "engine": "alpaca",
+  "lane": "live",
+  "file": "Live_Alpaca_Trader_v2.23.11_20260606_122600.py",
+  "version": "2.23.15",
+  "registered_utc": "2026-06-06T17:26:00Z",
+  "ken_approved": true,
+  "note": "initial live from worktree"
+}

@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-06-06T16:29:00Z",
+  "rejected": {
+    "AIXI": "Opening transactions for this security must be placed with a broker. Contact us",
+    "AKAN": "Opening transactions for this security must be placed with a broker. Contact us",
+    "ATPC": "Opening transactions for this security must be placed with a broker. Contact us",
+    "GRRR": "Opening transactions for this security must be placed with a broker. Contact us",
+    "VCIG": "Opening transactions for this security must be placed with a broker. Contact us"
+  },
+  "ok": [
+    "CODX",
+    "ENVX",
+    "FCEL",
+    "HIMS",
+    "HYLN",
+    "INDP",
+    "MARA",
+    "MRAM",
+    "POET",
+    "SBLK",
+    "SLS"
+  ]
+}

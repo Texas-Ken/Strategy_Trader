@@ -1,0 +1,28 @@
+# Paper VM copy list (relative to Strategy_Trader repo root)
+# Exclude: .git, logs, trades.db, orders.csv, closes.csv, signals.csv, __pycache__
+# Secrets: copy separately via secure channel to C:\StrategyTrader\Trading\paper\
+
+Alpaca_Trader.py
+Start_trader.cmd
+run_trader.cmd
+run_session_review.cmd
+vm_env.cmd.example
+requirements.txt
+config_loader.py
+schwab_data.py
+trade_logger.py
+email_alerter.py
+deploy.py
+session_review.py
+test_suite.py
+dashboard_account_tests.py
+dashboard_account_contract.py
+trader_account_tests.py
+Scripts\trader_instance_lock.py
+Scripts\is_us_trading_day.py
+Scripts\install_trader_schedule.ps1
+Scripts\install_proc001_task.ps1
+Scripts\vm_copy_manifest.txt
+Documentation\TRADER_START.md
+Documentation\AWS_PAPER_VM.md
+Documentation\DATA_JSON_CONTRACT.md
