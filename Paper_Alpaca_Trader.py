@@ -1,0 +1,21 @@
+"""Launch active Paper Alpaca trader (Traders/alpaca/paper/ACTIVE.json)."""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+os.environ.setdefault("TRADING_ENV", "paper")
+
+from trader_registry import run_active_alpaca_trader  # noqa: E402
+
+if __name__ == "__main__":
+    try:
+        run_active_alpaca_trader("paper")
+    except SystemExit:
+        raise
+    except Exception:
+        raise SystemExit(1)

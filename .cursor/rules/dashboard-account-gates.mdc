@@ -1,0 +1,51 @@
+---
+description: Dashboard account cards and activity log must match filled-order P/L; deploy gates required.
+globs: Dashboard/**/*.html,dashboard_account*.py,dashboard_account_contract.py,deploy.py
+alwaysApply: false
+---
+
+# Dashboard account and activity log
+
+## Source of truth
+
+- **Formal test symbols:** CDXS, BLZE, MARA — `$1k` framework (`simulated_equity`).
+- **Balances:** `Working Balance = opening + realized P/L + unrealized P/L` — never sum of fill **amount** (BUY/SELL notionals).
+- **Activity log:** Every today **FILLED** leg in `activity_log`, including **`SELL_SHORT`** (display as SHORT).
+- **Trader:** Do not change `Alpaca_Trader.py` unless the user explicitly asks.
+
+## Continuous review (not reactive)
+
+Run `py session_review.py` before market and after dashboard work. List refinement recommendations before marking done — see `continuous-verification.mdc`.
+
+## Before changing dashboard HTML
+
+1. Read `dashboard_account_contract.py` — `FORMAL_TEST_MAY21_ACTIVITY` is the regression fixture (Alpaca filled orders).
+2. Run `py dashboard_account_tests.py` — must pass (includes Playwright: all fills visible, cards match P/L).
+3. Do not claim balances are correct until tests pass and logic matches **closed round-trip P/L**, not cash flow.
+
+## Before `py deploy.py dashboard`
+
+Deploy runs automatically:
+
+- HTML contract (no `paperSessionRealizedFromActivity`; requires `paperRealizedPlFromActivity`, `SELL_SHORT` in `tradeEvents`)
+- Full `dashboard_account_tests.py`
+
+If tests fail, fix first — do not deploy and do not tell the user it is fixed.
+
+## Do not
+
+- Add tests that only check a string exists in HTML without running `renderActivityLog` / `renderAccount`.
+- Use `session_cash` / sum of `activity[].amount` for Working Balance or Buying Power.
+- Omit `SELL_SHORT` from today's trade filter.
+- Deploy dashboard without user saying **deploy** (user rule).
+
+## When user reports wrong numbers
+
+Compare their paste to:
+
+| Line | Formula |
+|------|---------|
+| Opening | $1,000 framework |
+| Realized | FIFO P/L from today's fills |
+| Open pos | Unrealized on open positions |
+| Working Balance | Opening + Realized + Open pos |

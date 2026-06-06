@@ -1,0 +1,15 @@
+{
+  "engine": "alpaca",
+  "version": "2.23.25",
+  "updated_utc": "2026-06-06T20:01:07Z",
+  "ken_approved": true,
+  "source_root": "C:\\Users\\devuk\\OneDrive\\Coding Projects\\Strategy_Trader",
+  "files": {
+    "Traders/alpaca/paper/ACTIVE.json": "f5066ff2c5d4c9276b0de04138f3f7a32092fc0f527a83009f7b2a0f0def8d42",
+    "Paper_Alpaca_Trader.py": "62be353bef4876f42f3cbe9caf1975aedbf5f57d80a4372392e48e33b81b600d",
+    "trader_registry.py": "bcf6dd3befd581280b67c95eec9eccb393fbdda36737d606fd5ba6371420a175",
+    "watchlist_config.py": "369f8a6ecf41c75f58913d46586896ed13e7805a01b6255f7e82ac30fce0ddfd",
+    "Config/symbols_watchlist.json": "99aed54fa997aa4c93dc89db091d0f7291388041c62bfc990b24169febe3a3fe",
+    "Config/schwab_rejected_symbols.json": "dad4bb78a39bbbdfafcef01a1b74af4dd2b9dda3fb06e441afa74acfc3e645b9"
+  }
+}

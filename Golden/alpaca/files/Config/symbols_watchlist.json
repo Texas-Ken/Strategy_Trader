@@ -1,0 +1,143 @@
+{
+  "version": 2,
+  "slots": 12,
+  "description": "Backtest top performers (45d 5m) + GRRR + SBLK; POET in place of CRWG. Jun 2026.",
+  "activity_include": [],
+  "profile_defaults": {
+    "pattern": "value_zone",
+    "zone_mode": "prior_close",
+    "zone_pct": 0.015,
+    "rsi_lo": 50,
+    "rsi_hi": 70,
+    "tags": []
+  },
+  "symbols": [
+    {
+      "symbol": "MRAM",
+      "weight": 5,
+      "label": "Everspin Technologies",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "ENVX",
+      "weight": 5,
+      "label": "Enovix Corp",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "FCEL",
+      "weight": 5,
+      "label": "FuelCell Energy",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "HYLN",
+      "weight": 5,
+      "label": "Hyliion Holdings",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "MARA",
+      "weight": 5,
+      "label": "Marathon Digital",
+      "profile": {
+        "zone_pct": 0.015,
+        "tags": ["vwap-zone", "wide-range", "backtest-top"],
+        "zone_mode": "vwap",
+        "vwap_pct": 0.006
+      }
+    },
+    {
+      "symbol": "POET",
+      "weight": 5,
+      "label": "POET Technologies",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly", "proven-live"]
+      }
+    },
+    {
+      "symbol": "SLS",
+      "weight": 5,
+      "label": "SELLAS Life Sciences",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["backtest-top"]
+      }
+    },
+    {
+      "symbol": "INDP",
+      "weight": 5,
+      "label": "Indaptus Therapeutics",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["backtest-top"]
+      }
+    },
+    {
+      "symbol": "HIMS",
+      "weight": 5,
+      "label": "Hims & Hers Health",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["backtest-top"]
+      }
+    },
+    {
+      "symbol": "CODX",
+      "weight": 5,
+      "label": "Co-Diagnostics",
+      "profile": {
+        "zone_pct": 0.015,
+        "tags": ["vwap-zone", "wide-range", "backtest-top"],
+        "zone_mode": "vwap",
+        "vwap_pct": 0.004
+      }
+    },
+    {
+      "symbol": "GRRR",
+      "weight": 5,
+      "label": "Gorilla Technology",
+      "trade": {
+        "schwab": false,
+        "alpaca": true,
+        "schwab_reason": "Schwab broker-only security"
+      },
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["zone-friendly"]
+      }
+    },
+    {
+      "symbol": "SBLK",
+      "weight": 5,
+      "label": "Star Bulk Carriers",
+      "profile": {
+        "zone_pct": 0.01,
+        "tags": ["avoid-chase"],
+        "zone_mode": "prior_close"
+      }
+    }
+  ]
+}

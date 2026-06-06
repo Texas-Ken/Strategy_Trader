@@ -1,0 +1,43 @@
+---
+description: Paper vs live folders, branches, feeds, and credentials — do not mix lanes
+alwaysApply: true
+---
+
+# Live lane (paper vs real money)
+
+One repo, two branches, two folders. Details: `Live/README.md`, `Live/PROMOTE_CHECKLIST.md`.
+
+## Folders
+
+| Lane | Folder | Branch | Runner |
+|------|--------|--------|--------|
+| Paper | `Strategy_Trader` | `main` | `run_trader.cmd` or `run_trader.cmd paper` |
+| Live | `Strategy_Trader_Live` (sibling worktree) | `live` | `run_trader.cmd live` **from live worktree only** |
+
+## Runtime (set by `run_trader.cmd`)
+
+| | Paper | Live |
+|---|-------|------|
+| `TRADING_ENV` | `paper` | `live` |
+| Settings | `Trading\paper\` | `Trading\live\` |
+| S3 feed | `data.json` | `live-data.json` |
+| Dashboard | `/dashboard.html` | `/live-dashboard.html` |
+
+## Hard rules
+
+- **Do not** run `TRADING_ENV=live` from the paper repo during normal paper work.
+- **Do not** run paper and live traders at once on conflicting keys.
+- **Do not** edit live code ad hoc during market hours; promote from `main` via `Live\sync_live_from_main.ps1` or merge checklist.
+- Live **working balance** = Alpaca live equity (offset 0); paper = $1k framework — do not confuse lanes in reviews.
+
+## Before starting live after code changes
+
+1. Paper gates green (`session_review.py`, formal test if applicable).
+2. Commit `main`, then `Scripts\safe_promote_to_live.ps1` only (`Live/SAFE_GIT_PROMOTE.md`).
+3. Confirm live `Alpaca_Trader.py` version matches promoted baseline.
+4. Live keys only in `Trading\live\` — never paper keys in live runner.
+
+## Analysis
+
+- Trade Analyzer: `--lane paper`, `--lane live`, or `both`.
+- Deploy dashboards from **paper** repo `deploy.py` (live HTML targets included).

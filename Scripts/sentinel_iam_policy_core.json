@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3SweetStrategyTraderSite",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": "arn:aws:s3:::sweetstrategytrader.com"
+    },
+    {
+      "Sid": "S3SweetStrategyTraderObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::sweetstrategytrader.com/*"
+    },
+    {
+      "Sid": "CloudFrontDeployInvalidation",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation",
+        "cloudfront:ListInvalidations"
+      ],
+      "Resource": "arn:aws:cloudfront::521903607092:distribution/E3MSB6WGBDJAAD"
+    },
+    {
+      "Sid": "CloudFrontReadDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:GetDistribution", "cloudfront:ListDistributions"],
+      "Resource": "*"
+    }
+  ]
+}

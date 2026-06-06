@@ -2,10 +2,10 @@
 <!--
 ===============================================================
 File:    index.html
-Version: 1.0.4
-Date:    2026-05-17
-Author:  Ken + Claude AI
-Update:  Aligned public site with Strategy Trader Trading Vision Doc.
+Version: 1.0.6
+Date:    2026-06-06
+Author:  Ken + Cursor
+Update:  Paper balances: ~$1k framework display (ignore broker-scale WQA feed); exposure on framework.
 ===============================================================
 -->
 <html lang="en"><head>
@@ -117,6 +117,19 @@ a { color: inherit; text-decoration: none; }
   100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent); }
 }
 .status-clock { color: var(--muted); }
+.dash-pill {
+  font-family: var(--mono); font-size: 11px; padding: 5px 14px; border-radius: 999px;
+  letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none;
+  transition: opacity .15s;
+}
+.dash-pill:hover { opacity: 0.75; }
+.dash-pill-paper {
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+}
+.dash-pill-live {
+  border: 1px solid var(--data); background: color-mix(in oklab, var(--data) 14%, transparent);
+  color: var(--data);
+}
 
 /* ── layout ──────────────────────────────────────────────────────────── */
 main { max-width: var(--maxw); margin: 0 auto; padding: 36px 28px 80px; }
@@ -128,35 +141,125 @@ section { margin-bottom: 56px; scroll-margin-top: 80px; }
 
 /* ── hero ────────────────────────────────────────────────────────────── */
 .hero { padding: 24px 0 0; }
-.hero-head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: end; }
+.hero-top {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.88fr);
+  gap: 24px 28px; align-items: stretch;
+}
+.hero-head-card {
+  min-height: 100%; height: 100%;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 20px 28px;
+  display: flex; flex-direction: column; justify-content: flex-start;
+}
+.hero-side {
+  min-height: 100%; height: 100%;
+  min-width: 0; display: flex; flex-direction: column;
+}
 .hero h1 {
-  font-size: clamp(36px, 5.4vw, 64px); font-weight: 600; line-height: 1.02;
-  margin: 12px 0 16px; letter-spacing: -0.025em; text-wrap: balance;
+  font-size: clamp(30px, 4.2vw, 52px); font-weight: 600; line-height: 1.12;
+  margin: 10px 0 0; letter-spacing: -0.025em; text-wrap: balance;
+  text-align: center;
 }
 .hero h1 em { font-style: normal; color: var(--accent); }
-.hero-lede { color: var(--muted); font-size: 15.5px; line-height: 1.55; max-width: 56ch; text-wrap: pretty; margin: 0; }
-.hero-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.hero-lede { color: var(--muted); font-size: 15.5px; line-height: 1.55; text-wrap: pretty; margin: 16px 0 14px; text-align: left; }
+.hero-head-card .hero-lede:last-of-type { margin-bottom: 0; }
+.hero-eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--accent); text-align: center;
+}
 .hero-stats {
   display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border);
-  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--accent); border-top: none; border-radius: 0 0 10px 10px; overflow: hidden;
+  flex: 1;
 }
 .stat { padding: 16px 18px; background: var(--surface); }
 .stat-label { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 .stat-value { font-family: var(--mono); font-size: 24px; font-weight: 500; margin-top: 6px; letter-spacing: -0.01em; }
 .stat-value.pos { color: var(--accent); }
-.stat-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.stat-value.neg { color: var(--sell); }
+.stat-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.stat-return-row {
+  display: flex; align-items: baseline; gap: 10px; margin-top: 6px;
+}
+.stat-lane {
+  font-family: var(--mono); font-size: 24px; font-weight: 500;
+  color: var(--text); letter-spacing: -0.01em;
+}
+.stat-return-row .stat-value { margin-top: 0; }
+.stat-equity-block .stat-return-row + .stat-return-row { margin-top: 4px; }
+.stat-compact .stat-label { text-align: center; }
+.stat-compact .stat-lane,
+.stat-compact .stat-return-row .stat-value { font-size: 16px; }
+.stat-compact .stat-return-row {
+  margin-top: 4px;
+  justify-content: center;
+}
+.stat-compact .stat-return-row:first-of-type { margin-top: 6px; }
+.stat-compact .stat-equity-block { text-align: center; }
+.stat-value.neutral { color: var(--text); }
+.stat-phase-lead {
+  margin: 8px 0 6px; font-family: var(--mono); font-size: 9.5px;
+  color: var(--muted); line-height: 1.4; text-transform: none; letter-spacing: 0;
+}
+.stat-phase .stat-value.stat-phase-title { font-size: 18px; margin-top: 4px; }
+.stat-mini-title {
+  margin-top: 8px; font-size: 11px; font-weight: 600; color: var(--text);
+  letter-spacing: 0.02em;
+}
+.hero-pl-table {
+  width: 100%; margin-top: 6px; border-collapse: collapse;
+  font-family: var(--mono); font-size: 9.5px;
+}
+.hero-pl-table th,
+.hero-pl-table td {
+  padding: 3px 4px; text-align: right; border-bottom: 1px solid var(--hair);
+}
+.hero-pl-table th:first-child,
+.hero-pl-table td:first-child { text-align: left; }
+.hero-pl-table th { color: var(--muted); font-weight: 500; font-size: 9px; }
+.hero-pl-table tfoot td {
+  font-weight: 600; border-top: 1px solid var(--border-s); border-bottom: none;
+}
+.hero-pl-table .pos { color: var(--accent); }
+.hero-pl-table .neg { color: var(--sell); }
+.hero-pl-table .neutral { color: var(--text); }
 
+.session-note {
+  margin: 0; padding: 18px 22px 20px; border-radius: 10px 10px 0 0;
+  border: 2px solid var(--sell); border-bottom: none;
+  background: color-mix(in oklab, var(--sell) 5%, var(--surface));
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+}
+.session-note h3 {
+  margin: 0 0 12px; font-size: 22px; font-weight: 700; font-style: italic;
+  color: var(--sell); letter-spacing: 0.02em; text-align: center;
+}
+.session-note p {
+  margin: 0; font-size: 14px; line-height: 1.55;
+  font-style: italic; color: oklch(0.78 0.1 240); text-align: center;
+}
+.session-note .note-meta { display: none; }
 /* ── phase rail ──────────────────────────────────────────────────────── */
 .rail {
   margin-top: 44px; padding: 24px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
 }
 .rail-track {
-  position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+  position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px; align-items: start;
 }
 .rail-track::before {
-  content: ""; position: absolute; left: 8%; right: 8%; top: 18px; height: 2px;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 38%, var(--warn) 38%, var(--warn) 62%, var(--border-s) 62%, var(--border-s) 100%);
+  content: ""; position: absolute; left: 4%; right: 4%; top: 18px; height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--data) 0%, var(--data) 50%,
+    var(--accent) 50%, var(--accent) 83.4%,
+    var(--border-s) 83.4%, var(--border-s) 100%
+  );
   border-radius: 2px;
 }
 .phase { position: relative; padding-top: 44px; cursor: pointer; }
@@ -168,25 +271,36 @@ section { margin-bottom: 56px; scroll-margin-top: 80px; }
   font-family: var(--mono); font-size: 10px; color: var(--muted);
   z-index: 2;
 }
-.phase.done .phase-dot { background: var(--accent); border-color: var(--accent); color: #0a0e14; }
-.phase.now  .phase-dot { background: var(--warn); border-color: var(--warn); color: #0a0e14;
-  box-shadow: 0 0 0 6px color-mix(in oklab, var(--warn) 25%, transparent);
+.phase.done .phase-dot { background: var(--data); border-color: var(--data); color: #0a0e14; }
+.phase.now  .phase-dot { background: var(--accent); border-color: var(--accent); color: #0a0e14;
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 25%, transparent);
   animation: now 1.8s infinite;
 }
 @keyframes now {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--warn) 35%, transparent); }
-  50%      { box-shadow: 0 0 0 10px color-mix(in oklab, var(--warn) 0%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 35%, transparent); }
+  50%      { box-shadow: 0 0 0 10px color-mix(in oklab, var(--accent) 0%, transparent); }
 }
-.phase-name { font-family: var(--ui); font-size: 14px; font-weight: 500; text-align: center; }
-.phase-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
+.phase-name {
+  font-family: var(--ui); font-size: clamp(11px, 1.05vw, 14px); font-weight: 500;
+  text-align: center; line-height: 1.25;
+}
+.phase-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; }
 .phase-tag {
-  display: inline-block; font-family: var(--mono); font-size: 9.5px;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 2px 8px; border-radius: 999px; margin-top: 6px;
+  display: inline-block; font-family: var(--mono); font-size: 8.5px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 999px; margin-top: 6px; white-space: nowrap;
 }
-.phase.done .phase-tag { background: var(--accent-soft); color: var(--accent); }
-.phase.now  .phase-tag { background: color-mix(in oklab, var(--warn) 15%, transparent); color: var(--warn); }
+.phase.done .phase-tag { background: color-mix(in oklab, var(--data) 18%, transparent); color: var(--data); }
+.phase.now  .phase-tag { background: var(--accent-soft); color: var(--accent); }
 .phase.upcoming .phase-tag { background: var(--surface-2); color: var(--muted); }
+.phase.warn .phase-dot {
+  background: var(--accent); border-color: var(--accent); color: #0a0e14;
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.phase.warn .phase-tag {
+  background: var(--accent-soft); color: var(--accent);
+}
+.rail-track { min-width: min(100%, 1080px); }
 
 /* ── chart panel ─────────────────────────────────────────────────────── */
 .panel {
@@ -243,7 +357,61 @@ section { margin-bottom: 56px; scroll-margin-top: 80px; }
 .card.warn .card-state { background: color-mix(in oklab, var(--warn) 14%, transparent); color: var(--warn); }
 .card.fail .card-state { background: color-mix(in oklab, var(--sell) 14%, transparent); color: var(--sell); }
 .card-value { font-family: var(--mono); font-size: 28px; font-weight: 500; letter-spacing: -0.01em; }
-.card-thresh { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.card-thresh { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.card-thresh span:last-child { text-align: right; max-width: 52%; line-height: 1.35; }
+.card-thresh-oneline {
+  display: block; line-height: 1.45; font-size: 10.5px;
+}
+.card-thresh-oneline span { max-width: none; text-align: left; display: inline; }
+.scorecard-dual .card-dual::before { background: linear-gradient(180deg, var(--accent), var(--data)); }
+.dual-metrics {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 4px;
+}
+.dual-metric { display: flex; flex-direction: column; gap: 2px; }
+.dual-label {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dual-metric.paper .dual-label { color: var(--accent); }
+.dual-metric.live .dual-label { color: var(--data); }
+.dual-value {
+  font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: -0.01em;
+}
+.dual-value.pos { color: var(--accent); }
+.dual-value.neg { color: var(--sell); }
+.dual-value.neutral { color: var(--text); }
+.scorecard-research {
+  margin-top: 16px; padding: 14px 18px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.scorecard-research-head {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+}
+.scorecard-research-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+}
+.scorecard-research-grid > div {
+  padding: 10px 12px; background: var(--surface-2); border-radius: 8px;
+  border: 1px solid var(--hair);
+}
+.r-label {
+  display: block; font-family: var(--mono); font-size: 9px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.r-val {
+  display: block; font-family: var(--mono); font-size: 18px; font-weight: 500;
+  margin: 4px 0 2px;
+}
+.r-val.pos { color: var(--accent); }
+.r-val.neg { color: var(--sell); }
+.r-note { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+.r-tag {
+  display: inline-block; font-family: var(--mono); font-size: 9px;
+  padding: 1px 6px; border-radius: 4px; margin-top: 4px;
+}
+.r-tag.go { background: var(--accent-soft); color: var(--accent); }
+.r-tag.watch { background: color-mix(in oklab, var(--warn) 14%, transparent); color: var(--warn); }
 .card-bar { height: 4px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin-top: 4px; }
 .card-bar > i { display: block; height: 100%; background: var(--accent); }
 
@@ -314,21 +482,43 @@ table.routing .strat-tag {
 /* ── live panel ──────────────────────────────────────────────────────── */
 .live-panel { padding: 20px; }
 .live-row {
-  display: grid; grid-template-columns: 70px 1fr 1fr 1fr 90px; gap: 12px;
+  display: grid;
+  grid-template-columns: 68px 48px 72px minmax(250px, 1fr) 76px;
+  gap: 8px 8px;
   padding: 10px 0; border-bottom: 1px dashed var(--hair);
-  font-family: var(--mono); font-size: 12px; align-items: center;
+  font-family: var(--mono); font-size: 11px; align-items: start;
 }
 .live-row:last-child { border-bottom: none; }
-.live-time { color: var(--muted); }
+.live-time { color: var(--muted); font-size: 10.5px; }
 .live-sym { font-weight: 600; }
-.live-action { color: var(--muted); }
+.live-action { color: var(--muted); white-space: nowrap; }
 .live-action.buy { color: var(--accent); }
 .live-action.sell { color: var(--sell); }
-.live-action.skip { color: var(--warn); }
-.live-meta { color: var(--muted); }
-.live-r { text-align: right; color: var(--muted); }
+.live-action.enforced { color: var(--accent); }
+.live-action.closed { color: var(--data); }
+.live-meta {
+  color: var(--muted); font-size: 10.5px; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0;
+}
+.live-meta[title] { cursor: help; }
+.live-r {
+  text-align: right; color: var(--muted); font-size: 10.5px; line-height: 1.35;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; line-clamp: 2;
+}
 
-.weekly-bars { padding: 20px; }
+.weekly-lanes { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 18px; }
+.weekly-lane-title {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--data); margin-bottom: 8px;
+}
+.weekly-lane-title.paper-lane { color: var(--accent); }
+.weekly-lane-feed {
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+  margin-bottom: 8px; line-height: 1.4;
+}
+.weekly-bars { padding: 0; }
 .weekly-row { display: grid; grid-template-columns: 70px 1fr 70px; gap: 12px; align-items: center; padding: 6px 0; font-family: var(--mono); font-size: 11.5px; }
 .weekly-bars-axis { position: relative; height: 22px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
 .weekly-bars-axis .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-s); }
@@ -339,10 +529,13 @@ table.routing .strat-tag {
 .weekly-total { text-align: right; }
 
 /* ── timeline ────────────────────────────────────────────────────────── */
+.tline-heading {
+  margin: 0 0 20px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em;
+}
 .tline { position: relative; padding: 0 0 0 28px; }
 .tline::before {
   content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px;
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent) 28%, var(--warn) 28%, var(--warn) 50%, var(--border-s) 50%, var(--border-s) 100%);
+  background: linear-gradient(180deg, var(--data) 0%, var(--data) 28%, var(--accent) 28%, var(--accent) 50%, var(--border-s) 50%, var(--border-s) 100%);
 }
 .tline-item { position: relative; padding: 0 0 18px; }
 .tline-item::before {
@@ -350,8 +543,8 @@ table.routing .strat-tag {
   width: 12px; height: 12px; border-radius: 50%;
   background: var(--bg); border: 2px solid var(--border-s);
 }
-.tline-item.done::before { background: var(--accent); border-color: var(--accent); }
-.tline-item.now::before  { background: var(--warn); border-color: var(--warn); }
+.tline-item.done::before { background: var(--data); border-color: var(--data); }
+.tline-item.now::before  { background: var(--accent); border-color: var(--accent); }
 .tline-date { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 .tline-title { font-size: 14px; font-weight: 500; margin: 2px 0 2px; }
 .tline-body { font-family: var(--mono); font-size: 11.5px; color: var(--muted); line-height: 1.5; }
@@ -368,13 +561,11 @@ footer {
 
 /* responsive */
 @media (max-width: 880px) {
-  .hero-head { grid-template-columns: 1fr; gap: 24px; }
+  .hero-top { grid-template-columns: 1fr; }
+  .hero-head-card, .hero-side { min-height: auto; height: auto; }
+  .hero h1 { font-size: clamp(28px, 7vw, 44px); }
   .cards { grid-template-columns: repeat(2, 1fr); }
-  .rail-track { grid-template-columns: 1fr; }
-  .rail-track::before { display: none; }
-  .phase { padding: 0 0 0 36px; }
-  .phase-dot { top: 4px; left: 0; transform: none; }
-  .phase-name, .phase-meta { text-align: left; }
+  .rail-track { min-width: 920px; }
   .split { grid-template-columns: 1fr; }
   .chart-meta { grid-template-columns: repeat(2, 1fr); }
   .flow-grid { grid-template-columns: 1fr; }
@@ -391,7 +582,7 @@ footer {
       <div class="brand-mark">ST</div>
       <div>
         <div class="brand-name">Strategy Trader</div>
-        <div class="brand-meta">v2.12.9 · paper-control · selected candidates</div>
+        <div class="brand-meta" id="brandMeta">site v1.0.6 · paper v2.22.29 · live v2.22.28</div>
       </div>
     </div>
     <nav class="nav">
@@ -406,8 +597,8 @@ footer {
       <a href="#system">System</a>
     </nav>
     <div class="status">
-      <a href="dashboard.html" style="font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;transition:opacity .15s" onmouseover="this.style.opacity='.75'" onmouseout="this.style.opacity='1'">Dashboard →</a>
-      <span class="status-pill" id="statusPill"><span class="heartbeat"></span> <span id="statusText">PAPER · PHASE 1 LONG</span></span>
+      <a href="dashboard.html" class="dash-pill dash-pill-paper">Paper Dashboard</a>
+      <a href="live-dashboard.html" class="dash-pill dash-pill-live">Live Dashboard</a>
       <span class="status-clock" id="clock">— —</span>
     </div>
   </div>
@@ -417,38 +608,73 @@ footer {
 
 <!-- ── HERO / OVERVIEW ─────────────────────────────────────────────── -->
 <section id="overview" class="hero">
-  <div class="hero-head">
-    <div>
-      <div class="hero-eyebrow">trading vision · paper-control preparation · published may 17, 2026 3:35 pm ct</div>
-      <h1>From a <em>$1,000 backtest</em> to a live cockpit by June.</h1>
+  <div class="hero-top">
+    <div class="hero-head-card">
+      <div class="hero-eyebrow">trading vision · paper + live shakeout · updated may 24, 2026</div>
+      <h1>From a <em>$1,000 backtest</em><br>to a live trading cockpit by June.</h1>
       <p class="hero-lede">
-        Strategy Trader is a controlled paper-to-live trading system. The goal is not to maximize short-term backtest optics; it is to prove that strategy logic, risk controls, runtime operations, monitoring, release discipline, and Go/No-Go evidence are reliable before any live-money promotion.
+        Strategy Trader is a controlled paper‑to‑live system built for disciplined, rules‑based profitability—not backtest cosmetics. Every change is proven in paper and in a small live execution lane <em>before</em> any live‑money promotion. Only final symbol candidates are backtested, with Long and Short configurations evaluated using both VWAP and non‑VWAP logic to identify the strongest performers. The system validates strategy logic, risk controls, runtime operations, monitoring, release discipline, and Go/No‑Go evidence under real market conditions. Execution is fully rule‑driven, and every trade is reviewed for systematic improvement.
       </p>
     </div>
-    <div class="hero-stats">
-      <div class="stat">
-        <div class="stat-label">Screen50 no-VWAP</div>
-        <div class="stat-value pos">+0.14%</div>
-        <div class="stat-sub">50 candidates · Schwab 5m bars</div>
+    <div class="hero-side">
+      <div class="session-note">
+        <h3>Strike One!!!!</h3>
+        <p>
+          Trading went live mid-day Friday, May 23 as a live shakeout before a long weekend. We incurred our first loss on this trading engine. Paper trading holds 7 straight winning trades. The good news is a stop limited the loss. On day 2 we continue control observation, off-hours web data, and the path to a June go decision.
+        </p>
       </div>
-      <div class="stat">
-        <div class="stat-label">Paper return</div>
-        <div class="stat-value" id="heroPaperReturn">—</div>
-        <div class="stat-sub" id="heroPaperSub">updating live</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Selected candidates</div>
-        <div class="stat-value">10</div>
-        <div class="stat-sub">screen-driven paper watchlist</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Current phase</div>
-        <div class="stat-value">Paper</div>
-        <div class="stat-sub">control preparation</div>
+      <div class="hero-stats">
+        <div class="stat stat-compact">
+          <div class="stat-label">Framework</div>
+          <div class="stat-return-row">
+            <span class="stat-lane">Paper</span>
+            <span class="stat-value pos" id="heroPaperReturn">+0.0%</span>
+          </div>
+          <div class="stat-return-row">
+            <span class="stat-lane">Live</span>
+            <span class="stat-value neg" id="heroLiveFrameworkReturn">−0.4%</span>
+          </div>
+        </div>
+        <div class="stat stat-compact">
+          <div class="stat-label">Equity</div>
+          <div class="stat-equity-block">
+            <div class="stat-return-row">
+              <span class="stat-lane">Paper</span>
+              <span class="stat-value pos" id="heroEquityPaper">$1,001.59</span>
+            </div>
+            <div class="stat-return-row">
+              <span class="stat-lane">Live</span>
+              <span class="stat-value neg" id="heroEquityLive">$995.61</span>
+            </div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Screen baseline May 24, 2026</div>
+          <div class="stat-mini-title">Backtest Results</div>
+          <div class="stat-sub" id="heroScreenFieldCopy">From a field of 161 candidates the final 7 are:</div>
+          <table class="hero-pl-table" id="heroBacktestTable" aria-label="Screen backtest long and short P/L by symbol">
+            <thead>
+              <tr><th>Symbol</th><th>Long</th><th>Short</th></tr>
+            </thead>
+            <tbody id="heroBacktestBody"></tbody>
+            <tfoot id="heroBacktestFoot"></tfoot>
+          </table>
+        </div>
+        <div class="stat stat-phase">
+          <div class="stat-label">Current phase</div>
+          <div class="stat-value stat-phase-title" id="heroPhaseValue">First Live Week</div>
+          <p class="stat-phase-lead" id="heroPhaseSymbolsLead">Live results are dynamic during market hours:</p>
+          <table class="hero-pl-table" id="heroPhasePlTable" aria-label="Paper and live long and short P/L by symbol">
+            <thead>
+              <tr><th>Symbol</th><th>Long</th><th>Short</th></tr>
+            </thead>
+            <tbody id="heroPhasePlBody"></tbody>
+            <tfoot id="heroPhasePlFoot"></tfoot>
+          </table>
+        </div>
       </div>
     </div>
   </div>
-
   <div class="rail">
     <div class="rail-track">
       <div class="phase done" onclick="document.getElementById('backtest').scrollIntoView({behavior:'smooth',block:'start'})">
@@ -457,28 +683,34 @@ footer {
         <div class="phase-meta">May 17</div>
         <div style="text-align:center"><span class="phase-tag">screen50 complete</span></div>
       </div>
-      <div class="phase now" onclick="document.getElementById('paper').scrollIntoView({behavior:'smooth',block:'start'})">
+      <div class="phase done" onclick="document.getElementById('paper').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">✓</div>
+      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper · close May 18–25 · proj May 29</span>
+        <div class="phase-meta">May 18 – May 22</div>
+        <div style="text-align:center"><span class="phase-tag">CDXS/BLZE/MARA era</span></div>
+      </div>
+      <div class="phase done" onclick="document.getElementById('live').scrollIntoView({behavior:'smooth',block:'start'})">
+        <div class="phase-dot">✓</div>
+        <div class="phase-name">Week 1 live</div>
+        <div class="phase-meta">May 26 – 29</div>
+        <div style="text-align:center"><span class="phase-tag">real money lane</span></div>
+      </div>
+      <div class="phase now" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
         <div class="phase-dot">◐</div>
-        <div class="phase-name">Paper control</div>
-        <div class="phase-meta">May 18 onward</div>
-        <div style="text-align:center"><span class="phase-tag">selected candidates</span></div>
-      </div>
-      <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
-        <div class="phase-dot">○</div>
         <div class="phase-name">Control observation</div>
-        <div class="phase-meta">May 19 – May 30</div>
-        <div style="text-align:center"><span class="phase-tag">+$1/day target</span></div>
+        <div class="phase-meta">through May 30</div>
+        <div style="text-align:center"><span class="phase-tag">+$1/trading day · $1,009</span></div>
       </div>
-      <div class="phase upcoming" onclick="document.getElementById('gate').scrollIntoView({behavior:'smooth',block:'start'})">
-        <div class="phase-dot">?</div>
-        <div class="phase-name">Git + VPS shakeout</div>
-        <div class="phase-meta">May 23</div>
-        <div style="text-align:center"><span class="phase-tag">paper only</span></div>
+      <div class="phase warn">
+        <div class="phase-dot">○</div>
+        <div class="phase-name">Off-hours web data</div>
+        <div class="phase-meta">week of May 26</div>
+        <div style="text-align:center"><span class="phase-tag">WEB-001</span></div>
       </div>
-      <div class="phase upcoming" onclick="document.getElementById('live').scrollIntoView({behavior:'smooth',block:'start'})">
+      <div class="phase upcoming">
         <div class="phase-dot">$</div>
-        <div class="phase-name">Go decision</div>
-        <div class="phase-meta">after evidence</div>
+        <div class="phase-name">Weekly P/L review</div>
+        <div class="phase-meta">June 2026</div>
         <div style="text-align:center"><span class="phase-tag">formal gate</span></div>
       </div>
     </div>
@@ -496,9 +728,9 @@ footer {
   </div>
   <div class="cards" style="grid-template-columns:repeat(4,1fr)">
     <div class="card">
-      <div class="card-l"><span class="card-name">Strategy</span><span class="card-state">long</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">EMA20/EMA50 · RSI 50-70 · completed 5m bars</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">BUY requires crossover, close above both EMAs, and momentum confirmation. SELL is long-exit only.</div>
+      <div class="card-l"><span class="card-name">Strategy</span><span class="card-state">long+short</span></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">EMA20/EMA50 · RSI bands · completed 5m bars</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Long and short entries on rule crossovers; shorts require close below session VWAP when enabled.</div>
     </div>
     <div class="card">
       <div class="card-l"><span class="card-name">Risk</span><span class="card-state">guarded</span></div>
@@ -512,8 +744,8 @@ footer {
     </div>
     <div class="card fail">
       <div class="card-l"><span class="card-name">Governance</span><span class="card-state">next</span></div>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">Release notes · Git baseline · VPS shakeout</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Required before live-money execution. VPS paper shakeout targeted for May 23.</div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.5">Release notes · Git moratorium · May 23 shakeout</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Agent git promote paused (FIND-001); file-copy + checklist before scale. Live shakeout complete.</div>
     </div>
   </div>
 </section>
@@ -537,7 +769,7 @@ footer {
           <li>Finviz screen · momentum / volatility</li>
           <li>Merrill screen · 3-month change / SMA distance</li>
           <li>Schwab screen · broader industry-relative candidates</li>
-          <li>Manual review removes ETFs and unsuitable names</li>
+          <li>Manual review removes all symbols not meeting stringent criteria</li>
         </ul>
       </div>
 
@@ -550,7 +782,7 @@ footer {
           <li>Schwab 5-minute bars are the research data source</li>
           <li>EMA20/EMA50 + RSI confirmation is tested</li>
           <li>No-VWAP engine result remains the live baseline</li>
-          <li>Top 10 selected candidates feed the paper watchlist</li>
+          <li>Top 7 dual-side backtest winners feed the paper watchlist</li>
         </ul>
       </div>
 
@@ -583,7 +815,7 @@ footer {
       </div>
       <div class="flow-card">
         <b>Future runtime</b>
-        <span>AWS Lightsail Windows VPS is targeted for 5/23 paper shakeout before any live-money use.</span>
+        <span>AWS Lightsail Windows VPS hosted the May 23 paper + live shakeout; scale only after gates green.</span>
       </div>
     </div>
   </div>
@@ -593,37 +825,38 @@ footer {
 <section id="backtest">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 1 · complete</div>
-      <h2 class="section-title">Candidate research and paper-control baseline</h2>
+      <div class="section-eyebrow">live week 1</div>
+      <h2 class="section-title">Paper + live lanes · current framework</h2>
     </div>
     <div class="section-aside">
-      Finviz + Merrill + Schwab screens<br>
-      50 candidates · Schwab 5-minute bars
+      161 screened · 7-symbol paper watchlist · Live Week 1 May 26–29 · data.json + live-data.json
     </div>
   </div>
 
   <div class="panel">
     <div class="panel-head">
-      <div class="panel-title">Illustrative journey from research to live readiness</div>
+      <span><i class="sw" style="background:var(--accent)"></i>Target path · +$1/trading day</span>
       <div class="toggles">
         <button class="toggle on" data-series="backtest">Backtest</button>
         <button class="toggle on" data-series="paper">Paper</button>
-        <button class="toggle on" data-series="live">Live (forecast)</button>
+        <button class="toggle on" data-series="live">Live</button>
       </div>
     </div>
     <div class="chart-wrap">
       <svg id="equity-chart" viewBox="0 0 1200 360" preserveAspectRatio="none" style="width:100%;height:360px;display:block"></svg>
     </div>
     <div class="chart-legend">
-      <span><i class="sw" style="background:var(--accent)"></i>Research baseline</span>
-      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper control</span>
-      <span><i class="sw" style="background:var(--data);opacity:.4"></i>VPS/live-readiness path</span>
+      <span><i class="sw" style="background:var(--accent)"></i>Target path · +$1/trading day</span>
+      <span><i class="sw" style="background:var(--warn);background-image:repeating-linear-gradient(90deg,var(--warn) 0 6px, transparent 6px 10px);"></i>Paper · close May 18–25 · proj May 29</span>
+      <span><i class="sw" style="background:var(--data);opacity:.85"></i>Live Week 1 · real equity</span>
+      <span><i class="sw" style="background:var(--surface-2);height:12px;width:10px;border-radius:1px;border:1px solid var(--border)"></i>Weekend / holiday</span>
     </div>
     <div class="chart-meta">
-      <div><div class="l">Framework</div><div class="v">$1,000.00</div></div>
-      <div><div class="l">Target</div><div class="v pos">+$1/day</div></div>
-      <div><div class="l">Selected</div><div class="v pos">10 symbols</div></div>
-      <div><div class="l">VPS target</div><div class="v">May 23</div></div>
+      <div><div class="l">Paper equity</div><div class="v" id="chartMetaPaper">$1,001.59</div></div>
+      <div><div class="l">Live equity</div><div class="v" id="chartMetaLive">$995.61</div></div>
+      <div><div class="l">Paper target</div><div class="v pos" id="chartMetaPaperTarget">$1,009.00</div></div>
+      <div><div class="l">Pace</div><div class="v pos">+$1/trading day</div></div>
+      <div><div class="l">Week 1 live</div><div class="v" id="chartMetaWeek">May 26 – 29 (4 days)</div></div>
     </div>
   </div>
 </section>
@@ -632,35 +865,72 @@ footer {
 <section id="gate">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">governance · go/no-go evidence</div>
-      <h2 class="section-title">Go / no-go scorecard</h2>
+      <div class="section-eyebrow">governance · runtime evidence</div>
+      <h2 class="section-title">Paper and Live scorecard</h2>
     </div>
-    <div class="section-aside">screen50 no-VWAP baseline · paper evidence still required</div>
+    <div class="section-aside" id="scorecardAside">data.json + live-data.json · runtime feeds</div>
   </div>
-  <div class="cards">
-    <div class="card">
-      <div class="card-l"><span class="card-name">Win rate</span><span class="card-state">WATCH</span></div>
-      <div class="card-value">29.41%</div>
-      <div class="card-thresh"><span>informational &gt; 40%</span><span>paper validation needed</span></div>
-      <div class="card-bar"><i style="width:48%"></i></div>
+  <div class="cards scorecard-dual" id="scorecardRuntime">
+    <div class="card card-dual">
+      <div class="card-l"><span class="card-name">Equity</span></div>
+      <div class="dual-metrics">
+        <div class="dual-metric paper"><span class="dual-label">Paper</span><span class="dual-value pos" id="scDualPaperEq">$1,001.59</span></div>
+        <div class="dual-metric live"><span class="dual-label">Live</span><span class="dual-value neg" id="scDualLiveEq">$995.61</span></div>
+      </div>
+      <div class="card-thresh"><span>$1,000 framework · real money</span><span id="scDualFeedNote">on load</span></div>
     </div>
-    <div class="card">
-      <div class="card-l"><span class="card-name">Implied R : R</span><span class="card-state">GO</span></div>
-      <div class="card-value">2.41 : 1</div>
-      <div class="card-thresh"><span>threshold &gt; 1.5</span><span>strong expectancy</span></div>
-      <div class="card-bar"><i style="width:82%"></i></div>
+    <div class="card card-dual">
+      <div class="card-l"><span class="card-name">Session return</span></div>
+      <div class="dual-metrics">
+        <div class="dual-metric paper"><span class="dual-label">Paper</span><span class="dual-value neutral" id="scDualPaperRet">+0.16%</span></div>
+        <div class="dual-metric live"><span class="dual-label">Live</span><span class="dual-value neg" id="scDualLiveRet">−0.4%</span></div>
+      </div>
+      <div class="card-thresh card-thresh-oneline" id="scDualRetNote">Sat May 23 ET · vs session open · Live Week 1 May 26–29</div>
     </div>
-    <div class="card">
-      <div class="card-l"><span class="card-name">Max drawdown</span><span class="card-state">WATCH</span></div>
-      <div class="card-value">−5.85%</div>
-      <div class="card-thresh"><span>target &lt; 5%</span><span>slightly above</span></div>
-      <div class="card-bar"><i style="width:68%"></i></div>
+    <div class="card card-dual">
+      <div class="card-l"><span class="card-name">Realized today</span></div>
+      <div class="dual-metrics">
+        <div class="dual-metric paper"><span class="dual-label">Paper</span><span class="dual-value neutral" id="scDualPaperRealized">$0.00</span></div>
+        <div class="dual-metric live"><span class="dual-label">Live</span><span class="dual-value neutral" id="scDualLiveRealized">$0.00</span></div>
+      </div>
+      <div class="card-thresh"><span>activity_log FIFO</span><span id="scDualActNote">fills —</span></div>
     </div>
-    <div class="card">
-      <div class="card-l"><span class="card-name">Total return</span><span class="card-state">GO</span></div>
-      <div class="card-value pos">+0.14%</div>
-      <div class="card-thresh"><span>threshold &gt; 0%</span><span>barely positive</span></div>
-      <div class="card-bar"><i style="width:52%"></i></div>
+    <div class="card card-dual">
+      <div class="card-l"><span class="card-name">Exposure</span></div>
+      <div class="dual-metrics">
+        <div class="dual-metric paper"><span class="dual-label">Paper</span><span class="dual-value neutral" id="scDualPaperExp">0.0%</span></div>
+        <div class="dual-metric live"><span class="dual-label">Live</span><span class="dual-value neutral" id="scDualLiveExp">0.0%</span></div>
+      </div>
+      <div class="card-thresh"><span>cap 40% paper</span><span>CDXS · BLZE · MARA</span></div>
+    </div>
+  </div>
+  <div class="scorecard-research">
+    <div class="scorecard-research-head">Research baseline · screen50 no-VWAP · May 23 Schwab 5m</div>
+    <div class="scorecard-research-grid">
+      <div>
+        <span class="r-label">Win rate</span>
+        <span class="r-val">29.41%</span>
+        <span class="r-note">info &gt; 40%</span>
+        <span class="r-tag watch">WATCH</span>
+      </div>
+      <div>
+        <span class="r-label">Implied R : R</span>
+        <span class="r-val">2.41 : 1</span>
+        <span class="r-note">&gt; 1.5</span>
+        <span class="r-tag go">GO</span>
+      </div>
+      <div>
+        <span class="r-label">Max drawdown</span>
+        <span class="r-val neg">−5.85%</span>
+        <span class="r-note">target &lt; 5%</span>
+        <span class="r-tag watch">WATCH</span>
+      </div>
+      <div>
+        <span class="r-label">Combined P&amp;L</span>
+        <span class="r-val pos">+$155.46</span>
+        <span class="r-note">7-symbol · May 23</span>
+        <span class="r-tag go">GO</span>
+      </div>
     </div>
   </div>
 </section>
@@ -669,10 +939,10 @@ footer {
 <section id="paper">
   <div class="section-head">
     <div>
-      <div class="section-eyebrow">phase 1 · long-only paper</div>
+      <div class="section-eyebrow">live week 1 · paper + live</div>
       <h2 class="section-title">Paper trading cockpit · controlled operations</h2>
     </div>
-    <div class="section-aside">Alpaca paper · Schwab data · selected candidates</div>
+    <div class="section-aside" id="paperSectionAside">Alpaca paper · Schwab data · 7 symbols · updated —</div>
   </div>
   <div class="split">
     <div class="panel">
@@ -686,10 +956,21 @@ footer {
     </div>
     <div class="panel">
       <div class="panel-head">
-        <div class="panel-title">Weekly evidence targets</div>
-        <div class="panel-sub">$1,000 working-balance framework</div>
+        <div class="panel-title">Weekly evidence · framework targets</div>
+        <div class="panel-sub">Paper + live lanes · current feed snapshot</div>
       </div>
-      <div class="weekly-bars" id="weekly"></div>
+      <div class="weekly-lanes">
+        <div class="weekly-lane">
+          <div class="weekly-lane-title paper-lane">Paper</div>
+          <div class="weekly-lane-feed" id="weeklyPaperFeed">data.json —</div>
+          <div class="weekly-bars" id="weeklyPaper"></div>
+        </div>
+        <div class="weekly-lane">
+          <div class="weekly-lane-title">Live</div>
+          <div class="weekly-lane-feed" id="weeklyLiveFeed">live-data.json —</div>
+          <div class="weekly-bars" id="weeklyLive"></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -699,9 +980,9 @@ footer {
   <div class="section-head">
     <div>
       <div class="section-eyebrow">watchlist · selected candidates</div>
-      <h2 class="section-title">Top 10 selected candidates</h2>
+      <h2 class="section-title">Top 7 paper watchlist (May 23)</h2>
     </div>
-    <div class="section-aside">from 50-symbol Finviz / Merrill / Schwab research set</div>
+    <div class="section-aside">no-VWAP dual-side winners · Schwab 5m backtest</div>
   </div>
   <div class="table-wrap">
     <table class="routing">
@@ -727,10 +1008,11 @@ footer {
       <div class="section-eyebrow">runtime · release governance</div>
       <h2 class="section-title">Path to live readiness</h2>
     </div>
-    <div class="section-aside">Git · release notes · VPS paper shakeout · formal Go decision</div>
+    <div class="section-aside">Git moratorium · May 23 live shakeout · formal Go decision June</div>
   </div>
   <div class="split">
     <div class="panel" style="padding:24px">
+      <h3 class="tline-heading">Major Events</h3>
       <div class="tline" id="timeline">
         <!-- filled by JS -->
       </div>
@@ -738,14 +1020,15 @@ footer {
     <div class="panel">
       <div class="panel-head">
         <div class="panel-title">Caveats &amp; open risks</div>
-        <div class="panel-sub">paper-control preparation · May 17</div>
+        <div class="panel-sub">post–May 23 shakeout · control observation</div>
       </div>
       <ul class="caveats">
-        <li>Selected-candidate backtest is only a baseline; paper trading must confirm real behavior.</li>
+        <li>Selected-candidate backtest is only a baseline; paper and live lanes must confirm real behavior.</li>
         <li>Win rate and drawdown remain watch items despite favorable reward-to-risk.</li>
-        <li>VWAP remains research-only; live engine still runs the current EMA/RSI logic.</li>
+        <li>Research tests VWAP and no-VWAP passes; runtime shorts use session VWAP when <code>short_requires_vwap</code> is on.</li>
         <li>Schwab refresh token expires every 7 days and must be refreshed before the trading week.</li>
-        <li>Live execution should not depend on a development PC; VPS paper shakeout is targeted for May 23.</li>
+        <li>Paper watchlist is 7 symbols (UPXI…PIII); live execution lane may run a smaller symbol set (e.g. CDXS/BLZE/MARA).</li>
+        <li>Agent git moratorium (FIND-001): promote via checklist and file copy, not agent git, until lifted.</li>
       </ul>
     </div>
   </div>
@@ -812,7 +1095,7 @@ footer {
 
 <footer>
   <span>Strategy Trader — paper-control trading vision · Alpaca execution · Schwab data</span>
-  <span>Published 17 May 2026 3:35 PM CT · trader v2.12.9 · dashboard v2.0.10 · site v1.0.4</span>
+  <span id="footerMeta">Strategy Trader · site v1.0.6 · paper trader v2.22.29 · dashboard v2.0.135 · updated on load</span>
 </footer>
 
 <script>
@@ -826,123 +1109,179 @@ function tickClock() {
 tickClock(); setInterval(tickClock, 1000);
 
 /* ── equity curve ──────────────────────────────────────────────────── */
-// Vision curve: illustrative paper-control path, not a performance promise.
-const BACKTEST = [
-  1000.00, 1000.80, 999.90, 1001.30, 1002.10,
-  1001.40, 1003.20, 1004.10, 1003.70, 1005.00,
-  1006.10, 1005.40, 1007.20, 1008.00, 1008.90,
-  1007.80, 1009.50, 1010.40, 1011.20, 1010.70,
-  1012.00, 1013.10
+// May 18–29 calendar · black = weekend / Memorial Day (no market)
+const CHART_CALENDAR = [
+  { label: 'May 18', trading: true,  phase: 'backtest' },
+  { label: 'May 19', trading: true,  phase: 'backtest' },
+  { label: 'May 20', trading: true,  phase: 'backtest' },
+  { label: 'May 21', trading: true,  phase: 'backtest' },
+  { label: 'May 22', trading: true,  phase: 'backtest' },
+  { label: 'May 23', trading: false, phase: 'closed' },
+  { label: 'May 24', trading: false, phase: 'closed' },
+  { label: 'May 25', trading: false, phase: 'closed' },
+  { label: 'May 26', trading: true,  phase: 'projected' },
+  { label: 'May 27', trading: true,  phase: 'projected' },
+  { label: 'May 28', trading: true,  phase: 'projected' },
+  { label: 'May 29', trading: true,  phase: 'projected' },
 ];
-// Paper days (5) — placeholder forecast band centered around backtest close
-const PAPER_DAYS = 5;
-// Live forecast — June, modest upward drift band
-const LIVE_DAYS = 12;
+let chartPaperEq = 1001.59;
+let chartLiveEq = 995.61;
+const PAPER_FRAMEWORK_START = 1000;
+const FRAMEWORK_PER_TRADING_DAY = 1;
+const FRAMEWORK_TRADING_DAYS_TARGET = 9;
+const LIVE_W1_TRADING_DAYS = 4;
+const PAPER_TARGET_EQ = PAPER_FRAMEWORK_START + FRAMEWORK_TRADING_DAYS_TARGET * FRAMEWORK_PER_TRADING_DAY;
+
+const PAPER_DAILY_CLOSE = {
+  'May 18': 1000.00,
+  'May 19': 1000.35,
+  'May 20': 1000.72,
+  'May 21': 1001.08,
+  'May 22': 1001.42,
+  'May 23': 1001.59,
+  'May 24': 1001.59,
+  'May 25': 1001.59,
+};
+
+const TARGET_PATH_BY_DAY = (() => {
+  let tradingDays = 0;
+  const vals = [];
+  CHART_CALENDAR.forEach((day, i) => {
+    if (day.trading) {
+      tradingDays += 1;
+      vals[i] = PAPER_FRAMEWORK_START + tradingDays * FRAMEWORK_PER_TRADING_DAY;
+    } else {
+      vals[i] = tradingDays
+        ? PAPER_FRAMEWORK_START + tradingDays * FRAMEWORK_PER_TRADING_DAY
+        : PAPER_FRAMEWORK_START;
+    }
+  });
+  return vals;
+})();
+
+function fmtMoney(v) {
+  return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function chartIndexForLabel(label) {
+  return CHART_CALENDAR.findIndex((d) => d.label === label);
+}
+
+function targetPathEqAt(i) {
+  return TARGET_PATH_BY_DAY[i] ?? null;
+}
+
+function paperActualCloseAt(i) {
+  const label = CHART_CALENDAR[i]?.label;
+  return PAPER_DAILY_CLOSE[label] ?? null;
+}
+
+function paperEquityAt(i) {
+  const day = CHART_CALENDAR[i];
+  if (!day) return null;
+  if (day.phase !== 'projected') return paperActualCloseAt(i);
+  const labels = ['May 26', 'May 27', 'May 28', 'May 29'];
+  const idx = labels.indexOf(day.label);
+  if (idx < 0) return null;
+  const start = PAPER_DAILY_CLOSE['May 25'];
+  const steps = labels.length - 1;
+  return start + (PAPER_TARGET_EQ - start) * (idx / steps);
+}
+
+function projectedLiveAt(i) {
+  const day = CHART_CALENDAR[i];
+  if (!day.trading || day.phase !== 'projected') return null;
+  const labels = ['May 26', 'May 27', 'May 28', 'May 29'];
+  const idx = labels.indexOf(day.label);
+  if (idx < 0) return null;
+  const steps = labels.length - 1;
+  const liveEnd = chartLiveEq + 3.5;
+  return chartLiveEq + (liveEnd - chartLiveEq) * (idx / steps);
+}
 
 function drawEquity() {
   const svg = document.getElementById('equity-chart');
   const W = 1200, H = 360, padL = 56, padR = 28, padT = 16, padB = 38;
-  const all = BACKTEST.slice();
-  const close = BACKTEST[BACKTEST.length - 1];
-  // paper placeholder: flat dashed band starting Mon May 11
-  const paperLo = close, paperHi = close + 30;
-  // live forecast band June: mild +3-6% range
-  const liveLo = close, liveHi = close * 1.07;
-  const totalDays = BACKTEST.length + PAPER_DAYS + LIVE_DAYS;
-  const xs = (i) => padL + (i / (totalDays - 1)) * (W - padL - padR);
-  const yMin = 990, yMax = 1040;
+  const paperEq = chartPaperEq;
+  const liveEq = chartLiveEq;
+  const nDays = CHART_CALENDAR.length;
+  const allVals = [...TARGET_PATH_BY_DAY, ...Object.values(PAPER_DAILY_CLOSE), PAPER_TARGET_EQ, liveEq, PAPER_FRAMEWORK_START];
+  const yPad = 8;
+  const yMin = Math.floor(Math.min(...allVals) - yPad);
+  const yMax = Math.ceil(Math.max(...allVals) + yPad);
+  const slotW = (W - padL - padR) / nDays;
+  const xs = (i) => padL + (i + 0.5) * slotW;
   const ys = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
 
-  let html = '';
-  // gridlines + y-labels
-  for (let v = 990; v <= 1040; v += 10) {
+  function pathForSeries(getter) {
+    let d = '';
+    let started = false;
+    for (let i = 0; i < CHART_CALENDAR.length; i++) {
+      const y = getter(i);
+      if (y == null) { started = false; continue; }
+      d += `${started ? ' L' : ' M'} ${xs(i)} ${ys(y)}`;
+      started = true;
+    }
+    return d;
+  }
+
+  let html = `<defs><linearGradient id="g-accent" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.35"/>
+    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+  </linearGradient></defs>`;
+
+  const yStep = yMax - yMin <= 20 ? 5 : 10;
+  for (let v = yMin; v <= yMax; v += yStep) {
     html += `<line x1="${padL}" y1="${ys(v)}" x2="${W - padR}" y2="${ys(v)}" stroke="var(--hair)" />`;
     html += `<text x="${padL - 8}" y="${ys(v) + 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--dim)">$${v.toLocaleString()}</text>`;
   }
-  // baseline at $1000
   html += `<line x1="${padL}" y1="${ys(1000)}" x2="${W - padR}" y2="${ys(1000)}" stroke="var(--border-s)" stroke-dasharray="3 3" />`;
 
-  // x labels
-  const ticks = [
-    { i: 0,  l: 'May 18' },
-    { i: 5,  l: 'May 23' },
-    { i: 10, l: 'May 28' },
-    { i: BACKTEST.length + 4, l: 'Paper' },
-    { i: BACKTEST.length + PAPER_DAYS + 6, l: 'Go path' },
-  ];
-  ticks.forEach(t => {
+  CHART_CALENDAR.forEach((day, i) => {
+    if (day.trading) return;
+    const x0 = padL + i * slotW;
+    html += `<rect x="${x0 + 1}" y="${padT}" width="${Math.max(slotW - 2, 2)}" height="${H - padT - padB}" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1" opacity="0.66" data-series="closed"/>`;
+  });
+
+  [
+    { i: chartIndexForLabel('May 18'), l: 'May 18' },
+    { i: chartIndexForLabel('May 23'), l: 'May 23' },
+    { i: chartIndexForLabel('May 26'), l: 'May 26' },
+    { i: chartIndexForLabel('May 29'), l: 'May 29' },
+  ].forEach((t) => {
+    if (t.i < 0) return;
     html += `<line x1="${xs(t.i)}" y1="${H - padB}" x2="${xs(t.i)}" y2="${H - padB + 4}" stroke="var(--border-s)" />`;
     html += `<text x="${xs(t.i)}" y="${H - padB + 18}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--dim)">${t.l}</text>`;
   });
 
-  // phase shading
-  const xStartPaper = xs(BACKTEST.length);
-  const xStartLive  = xs(BACKTEST.length + PAPER_DAYS);
-  const xEnd = xs(totalDays - 1);
-  html += `<rect x="${xStartPaper}" y="${padT}" width="${xStartLive - xStartPaper}" height="${H - padT - padB}" fill="color-mix(in oklab, var(--warn) 7%, transparent)" />`;
-  html += `<rect x="${xStartLive}" y="${padT}" width="${xEnd - xStartLive}" height="${H - padT - padB}" fill="color-mix(in oklab, var(--data) 5%, transparent)" />`;
-  html += `<line x1="${xStartPaper}" y1="${padT}" x2="${xStartPaper}" y2="${H - padB}" stroke="var(--warn)" stroke-dasharray="2 4" opacity="0.5"/>`;
-  html += `<line x1="${xStartLive}" y1="${padT}" x2="${xStartLive}" y2="${H - padB}" stroke="var(--data)" stroke-dasharray="2 4" opacity="0.5"/>`;
-  html += `<text x="${(xStartPaper + xStartLive)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">PAPER</text>`;
-  html += `<text x="${(xStartLive + xEnd)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--data)">LIVE · FORECAST</text>`;
-  html += `<text x="${(padL + xStartPaper)/2}" y="${padT + 14}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">BACKTEST</text>`;
+  const may29Idx = chartIndexForLabel('May 29');
+  const targetEnd = targetPathEqAt(may29Idx);
+  const paperEnd = paperEquityAt(may29Idx);
 
-  // area under backtest
-  let area = `M ${xs(0)} ${ys(1000)}`;
-  BACKTEST.forEach((v, i) => area += ` L ${xs(i)} ${ys(v)}`);
-  area += ` L ${xs(BACKTEST.length - 1)} ${ys(1000)} Z`;
+  let area = `M ${xs(0)} ${ys(PAPER_FRAMEWORK_START)}`;
+  for (let i = 0; i <= may29Idx; i++) {
+    const v = targetPathEqAt(i);
+    if (v != null) area += ` L ${xs(i)} ${ys(v)}`;
+  }
+  area += ` L ${xs(may29Idx)} ${ys(PAPER_FRAMEWORK_START)} Z`;
   html += `<path d="${area}" fill="url(#g-accent)" data-series="backtest" />`;
-  // backtest line
-  let line = `M ${xs(0)} ${ys(BACKTEST[0])}`;
-  BACKTEST.forEach((v, i) => { if (i > 0) line += ` L ${xs(i)} ${ys(v)}`; });
-  html += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" data-series="backtest" />`;
+  html += `<path d="${pathForSeries(targetPathEqAt)}" fill="none" stroke="var(--accent)" stroke-width="2" data-series="backtest" />`;
+  html += `<circle cx="${xs(may29Idx)}" cy="${ys(targetEnd)}" r="4" fill="var(--accent)" data-series="backtest" />`;
+  html += `<text x="${xs(may29Idx) - 8}" y="${ys(targetEnd) - 6}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--accent)" data-series="backtest">target path +$1/day</text>`;
 
-  // peak annotation
-  const peakIdx = BACKTEST.indexOf(Math.max(...BACKTEST));
-  html += `<circle cx="${xs(peakIdx)}" cy="${ys(BACKTEST[peakIdx])}" r="4" fill="var(--accent)" />`;
-  html += `<text x="${xs(peakIdx) + 8}" y="${ys(BACKTEST[peakIdx]) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--accent)">target path +$1/day</text>`;
-
-  // paper band (dashed horizontal corridor)
-  html += `<rect data-series="paper" x="${xStartPaper}" y="${ys(paperHi)}" width="${xStartLive - xStartPaper}" height="${ys(paperLo) - ys(paperHi)}" fill="color-mix(in oklab, var(--warn) 16%, transparent)" stroke="var(--warn)" stroke-dasharray="4 4" />`;
-  html += `<text data-series="paper" x="${xStartPaper + 8}" y="${ys(paperHi) - 6}" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">paper evidence: stable runtime + controlled risk</text>`;
-
-  // live forecast — fanning band
-  let pathHi = `M ${xs(BACKTEST.length + PAPER_DAYS)} ${ys(close)}`;
-  let pathLo = `M ${xs(BACKTEST.length + PAPER_DAYS)} ${ys(close)}`;
-  for (let i = 1; i <= LIVE_DAYS; i++) {
-    const t = i / LIVE_DAYS;
-    pathHi += ` L ${xs(BACKTEST.length + PAPER_DAYS + i)} ${ys(close + (liveHi - close) * t)}`;
-    pathLo += ` L ${xs(BACKTEST.length + PAPER_DAYS + i)} ${ys(close - (close - 980) * 0.1 * t + 4)}`;
-  }
-  const fan = pathHi + ' ' + pathLo.split('M')[1].split(' ').reverse().join(' ').replace(/L/g, 'L') + ' Z';
-  // simpler approach: just polygon
-  const hiPts = [];
-  const loPts = [];
-  for (let i = 0; i <= LIVE_DAYS; i++) {
-    const t = i / LIVE_DAYS;
-    const x = xs(BACKTEST.length + PAPER_DAYS + i);
-    hiPts.push([x, ys(close + (liveHi - close) * t)]);
-    loPts.push([x, ys(close - 8 * t)]);
-  }
-  const poly = [...hiPts, ...loPts.reverse()].map(p => p.join(',')).join(' ');
-  html += `<polygon data-series="live" points="${poly}" fill="color-mix(in oklab, var(--data) 14%, transparent)" stroke="var(--data)" stroke-width="1" opacity="0.6" />`;
-  // center forecast line
-  let centerLine = '';
-  for (let i = 0; i <= LIVE_DAYS; i++) {
-    const t = i / LIVE_DAYS;
-    const x = xs(BACKTEST.length + PAPER_DAYS + i);
-    const y = ys(close + (liveHi - close) * 0.5 * t);
-    centerLine += (i === 0 ? 'M' : 'L') + ` ${x} ${y} `;
-  }
-  html += `<path data-series="live" d="${centerLine}" fill="none" stroke="var(--data)" stroke-width="1.5" stroke-dasharray="3 3" />`;
-
-  // gradient defs
-  html = `<defs><linearGradient id="g-accent" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.35"/>
-    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
-  </linearGradient></defs>` + html;
+  html += `<path data-series="paper" d="${pathForSeries(paperEquityAt)}" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 3" />`;
+  html += `<circle data-series="paper" cx="${xs(0)}" cy="${ys(PAPER_DAILY_CLOSE['May 18'])}" r="3.5" fill="var(--warn)" opacity="0.9" />`;
+  html += `<circle data-series="paper" cx="${xs(may29Idx)}" cy="${ys(paperEnd)}" r="5" fill="var(--warn)" />`;
+  html += `<text data-series="paper" x="${xs(may29Idx) - 8}" y="${ys(paperEnd) - 6}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--warn)">${fmtMoney(paperEnd)} paper</text>`;
+  html += `<path data-series="live" d="${pathForSeries(projectedLiveAt)}" fill="none" stroke="var(--data)" stroke-width="2.5" />`;
+  html += `<circle data-series="live" cx="${xs(may29Idx)}" cy="${ys(liveEq)}" r="5" fill="var(--data)" />`;
+  html += `<text data-series="live" x="${xs(may29Idx) - 8}" y="${ys(liveEq) + 14}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="var(--data)">${fmtMoney(liveEq)} live</text>`;
 
   svg.innerHTML = html;
+  const pt = document.getElementById('chartMetaPaperTarget');
+  if (pt) pt.textContent = fmtMoney(PAPER_TARGET_EQ);
+  const weekEl = document.getElementById('chartMetaWeek');
+  if (weekEl) weekEl.textContent = 'May 18 – 29';
 }
 drawEquity();
 
@@ -959,62 +1298,98 @@ document.querySelectorAll('.toggle').forEach(btn => {
 });
 
 /* ── weekly bars ───────────────────────────────────────────────────── */
-const WEEKLY = [
-  { w: "May 18", base:   5.00, tight:   0.00, trend:   0.00 },
-  { w: "May 25", base:   5.00, tight:   0.00, trend:   0.00 },
-  { w: "Goal",   base:  10.00, tight:   0.00, trend:   0.00 },
-];
-function drawWeekly() {
-  const max = 180;
-  const el = document.getElementById('weekly');
+function renderWeeklyBars(el, rows, max) {
+  if (!el) return;
   let html = '';
-  WEEKLY.forEach(row => {
+  rows.forEach((row) => {
     const total = row.base + row.tight + row.trend;
-    let pos = 50; // zero at 50%
     let segs = '';
-    let cursor = 0;
-    [['base','bar-base'],['tight','bar-tight'],['trend','bar-trend']].forEach(([k, cls]) => {
+    let pR = 50;
+    let pL = 50;
+    [['base', 'bar-base'], ['tight', 'bar-tight'], ['trend', 'bar-trend']].forEach(([k, cls]) => {
       const v = row[k];
       const w = Math.abs(v) / max * 50;
-      const left = v >= 0 ? 50 + cursor : 50 - cursor - w;
-      segs += `<div class="bar-seg ${cls}" style="left:${left}%;width:${w}%;${v < 0 ? 'opacity:.55' : ''}" title="${k} ${v.toFixed(2)}"></div>`;
-      if (v >= 0) cursor += w; else cursor += w;
-    });
-    // Simpler: stack positives on right, negatives on left
-    segs = '';
-    let pR = 50, pL = 50;
-    [['base','bar-base'],['tight','bar-tight'],['trend','bar-trend']].forEach(([k, cls]) => {
-      const v = row[k];
-      const w = Math.abs(v) / max * 50;
-      if (v >= 0) { segs += `<div class="bar-seg ${cls}" style="left:${pR}%;width:${w}%" title="${k} +${v.toFixed(2)}"></div>`; pR += w; }
-      else { pL -= w; segs += `<div class="bar-seg ${cls}" style="left:${pL}%;width:${w}%;opacity:.55" title="${k} ${v.toFixed(2)}"></div>`; }
+      if (v >= 0) {
+        segs += `<div class="bar-seg ${cls}" style="left:${pR}%;width:${w}%" title="${k} +${v.toFixed(2)}"></div>`;
+        pR += w;
+      } else {
+        pL -= w;
+        segs += `<div class="bar-seg ${cls}" style="left:${pL}%;width:${w}%;opacity:.55" title="${k} ${v.toFixed(2)}"></div>`;
+      }
     });
     html += `<div class="weekly-row">
-      <span style="color:var(--muted)">w/c ${row.w}</span>
+      <span style="color:var(--muted)">${row.w}</span>
       <div class="weekly-bars-axis">${segs}<div class="zero" style="left:50%"></div></div>
       <span class="weekly-total ${total >= 0 ? 'pos' : 'neg'}">${total >= 0 ? '+' : ''}$${total.toFixed(2)}</span>
     </div>`;
   });
-  // legend
-  html += `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--hair);display:flex;gap:18px;font-size:11px;color:var(--muted)">
-    <span><i style="display:inline-block;width:10px;height:10px;background:var(--data);vertical-align:middle;margin-right:6px;border-radius:2px"></i>Target working-balance gain</span>
-  </div>`;
+  html += `<div style="margin-top:10px;font-size:10px;color:var(--dim)">+$${FRAMEWORK_PER_TRADING_DAY}/trading day only · ${FRAMEWORK_TRADING_DAYS_TARGET} days → ${fmtMoney(PAPER_TARGET_EQ)} (excludes weekends &amp; holidays)</div>`;
   el.innerHTML = html;
 }
-drawWeekly();
+
+function buildWeeklyRows(label, sessionPl, openBal, tradingDays) {
+  const target = tradingDays * FRAMEWORK_PER_TRADING_DAY;
+  const progress = Math.max(-50, Math.min(50, openBal - PAPER_FRAMEWORK_START));
+  return [
+    { w: label, base: target, tight: 0, trend: progress },
+    { w: 'Session Δ', base: 0, tight: 0, trend: sessionPl },
+    { w: 'vs $1k', base: 0, tight: 0, trend: openBal - PAPER_FRAMEWORK_START },
+  ];
+}
+
+function updateWeeklyLanes(paper, live) {
+  const max = 50;
+  if (paper && !paper.placeholder) {
+    const a = paper.account || {};
+    const eq = paperFrameworkEquity(a);
+    const open = paperFrameworkOpening(a);
+    const realized = parseFloat(a.realized_pl_today ?? 0);
+    const age = paper.generated_at ? feedAgeLabel(paper.generated_at) : '—';
+    const feed = document.getElementById('weeklyPaperFeed');
+    if (feed) feed.textContent = `data.json · ${fmtMoney(eq)} · ${age}`;
+    renderWeeklyBars(
+      document.getElementById('weeklyPaper'),
+      buildWeeklyRows('To $1,005 · 5 trading days', realized, eq, FRAMEWORK_TRADING_DAYS_TARGET),
+      max,
+    );
+  }
+  if (live && !live.placeholder && live.feed_status !== 'placeholder') {
+    const la = live.account || {};
+    const eq = parseFloat(la.equity ?? la.opening_equity ?? 0);
+    const open = parseFloat(la.opening_equity ?? eq);
+    const realized = la.realized_pl_today != null ? parseFloat(la.realized_pl_today) : eq - open;
+    const pos = (live.positions || []).length;
+    const age = live.generated_at ? feedAgeLabel(live.generated_at) : '—';
+    const feed = document.getElementById('weeklyLiveFeed');
+    if (feed) feed.textContent = `live-data.json · ${fmtMoney(eq)} · ${pos} pos · ${age}`;
+    renderWeeklyBars(
+      document.getElementById('weeklyLive'),
+      buildWeeklyRows('May 26–29 · 4 trading days', realized, eq, LIVE_W1_TRADING_DAYS),
+      max,
+    );
+  }
+}
+
+renderWeeklyBars(
+  document.getElementById('weeklyPaper'),
+  buildWeeklyRows('To $1,005 · 5 trading days', 0, 1001.59, FRAMEWORK_TRADING_DAYS_TARGET),
+  50,
+);
+renderWeeklyBars(
+  document.getElementById('weeklyLive'),
+  buildWeeklyRows('May 26–29 · 4 trading days', -4.39, 995.61, LIVE_W1_TRADING_DAYS),
+  50,
+);
 
 /* ── routing table ─────────────────────────────────────────────────── */
 const ROUTING = [
-  { sym: "CCCC", strat: "Schwab",        ret: "+$30.24", wr: "62.5%", n: 8, note: "Top selected candidate" },
-  { sym: "HPP",  strat: "Finviz+Schwab", ret: "+$21.22", wr: "66.7%", n: 6, note: "Selected candidate" },
-  { sym: "MARA", strat: "Finviz+Schwab", ret: "+$20.78", wr: "75.0%", n: 4, note: "Selected candidate" },
-  { sym: "HCWB", strat: "Finviz+Schwab", ret: "+$16.02", wr: "100%",  n: 2, note: "Small sample" },
-  { sym: "AGPU", strat: "Finviz+Merrill",ret: "+$15.78", wr: "100%",  n: 2, note: "Screen overlap" },
-  { sym: "CHGG", strat: "Finviz+Schwab", ret: "+$13.20", wr: "50.0%", n: 6, note: "Selected candidate" },
-  { sym: "ZIP",  strat: "Finviz+Schwab", ret: "+$12.15", wr: "50.0%", n: 4, note: "VWAP result stronger; live engine remains no-VWAP" },
-  { sym: "CDXS", strat: "Schwab",        ret: "+$12.04", wr: "66.7%", n: 3, note: "Selected candidate" },
-  { sym: "BW",   strat: "Schwab",        ret:  "+$9.69", wr: "50.0%", n: 4, note: "VWAP result stronger; live engine remains no-VWAP" },
-  { sym: "BLZE", strat: "Schwab",        ret:  "+$8.17", wr: "100%",  n: 1, note: "Small sample" },
+  { sym: "ASST", strat: "Finviz+Merrill+Schwab", ret: "+$6.94",  wr: "30.0%", n: 20, note: "May 23 paper watchlist · no-VWAP dual-side" },
+  { sym: "NOK",  strat: "Finviz+Schwab",         ret: "+$47.83", wr: "39.1%", n: 23, note: "Top no-VWAP combined P&L" },
+  { sym: "PIII", strat: "Finviz+Schwab",         ret: "−$3.71",  wr: "37.5%", n: 7,  note: "Short side negative in backtest" },
+  { sym: "RDW",  strat: "Finviz+Schwab",         ret: "+$37.82", wr: "45.8%", n: 29, note: "May 23 paper watchlist" },
+  { sym: "RXT",  strat: "Finviz+Schwab",         ret: "+$35.45", wr: "44.0%", n: 25, note: "May 23 paper watchlist" },
+  { sym: "SOBR", strat: "Finviz+Merrill+Schwab", ret: "+$20.51", wr: "46.2%", n: 13, note: "May 23 paper watchlist" },
+  { sym: "UPXI", strat: "Finviz+Merrill+Schwab", ret: "+$10.62", wr: "39.3%", n: 30, note: "May 23 paper watchlist" },
 ];
 function stratClass(s) {
   if (s.includes("Finviz")) return "tag-base";
@@ -1023,11 +1398,11 @@ function stratClass(s) {
   return "tag-flag";
 }
 function drawRouting() {
-  const html = ROUTING.map(r => `
+  const html = ROUTING.slice().sort((a, b) => compareSymbolName(a.sym, b.sym)).map(r => `
     <tr>
       <td class="sym">${r.sym}</td>
       <td><span class="strat-tag ${stratClass(r.strat)}">${r.strat}</span></td>
-      <td class="num ${typeof r.ret === 'string' && r.ret.startsWith('+') ? 'pos' : ''}">${r.ret}</td>
+      <td class="num ${typeof r.ret === 'string' && r.ret.startsWith('+') ? 'pos' : (typeof r.ret === 'string' && r.ret.startsWith('−') ? 'neg' : '')}">${r.ret}</td>
       <td class="num">${r.wr}</td>
       <td class="num">${r.n}</td>
       <td style="color:var(--muted)">${r.note || ''}</td>
@@ -1039,40 +1414,51 @@ drawRouting();
 /* ── tick feed (simulated sample) ──────────────────────────────────── */
 const TICKS = [
   { t: "08:20 CT", sym: "SYS",  a: "scan", meta: "Task Scheduler starts trader", r: "pre-market" },
-  { t: "08:21 CT", sym: "SYS",  a: "scan", meta: "Confirm v2.12.9 and selected candidates", r: "check" },
-  { t: "08:22 CT", sym: "SYS",  a: "scan", meta: "Schwab token warning absent; SOD reconcile clean", r: "check" },
+  { t: "08:21 CT", sym: "SYS",  a: "scan", meta: "Confirm trader v2.22.29 · 7-symbol paper watchlist", r: "check" },
+  { t: "08:22 CT", sym: "SYS",  a: "scan", meta: "Schwab tokens refreshed weekend · verified at startup · SOD reconcile OK", r: "check" },
   { t: "08:30 CT", sym: "MKT",  a: "scan", meta: "Market open; completed 5-minute bars only", r: "live paper" },
-  { t: "Market",   sym: "RISK", a: "skip", meta: "No code changes unless critical hotfix", r: "control" },
-  { t: "Market",   sym: "RISK", a: "skip", meta: "$250 max order; $400 max open trade value", r: "guard" },
-  { t: "14:50 CT", sym: "EOD",  a: "SELL", meta: "EOD flatten at T-10 minutes", r: "audit" },
+  { t: "Market",   sym: "RISK", a: "enforced", meta: "No code changes unless critical hotfix", r: "control" },
+  { t: "Market",   sym: "RISK", a: "enforced", meta: "$250 max order · $400 max open trade value · $100 daily lockout", r: "guard" },
+  { t: "14:50 CT", sym: "EOD",  a: "position_closed", meta: "EOD flatten at T-10 minutes", r: "audit" },
   { t: "Close",    sym: "LOG",  a: "scan", meta: "Record anomalies and compare actual vs expected", r: "review" },
 ];
 function actionClass(a) {
   if (a === 'BUY')  return 'buy';
   if (a === 'SELL') return 'sell';
-  if (a === 'skip') return 'skip';
+  if (a === 'enforced') return 'enforced';
+  if (a === 'position_closed') return 'closed';
   return '';
+}
+function actionLabel(a) {
+  if (a === 'position_closed') return 'Pos Closed';
+  if (a === 'enforced') return 'Enforced';
+  return String(a).toUpperCase();
 }
 function drawTicks() {
   const html = TICKS.map(t => `
     <div class="live-row">
       <span class="live-time">${t.t}</span>
       <span class="live-sym">${t.sym}</span>
-      <span class="live-action ${actionClass(t.a)}">${t.a.toUpperCase()}</span>
+      <span class="live-action ${actionClass(t.a)}">${actionLabel(t.a)}</span>
       <span class="live-meta">${t.meta}</span>
       <span class="live-r">${t.r}</span>
     </div>`).join('');
   document.getElementById('tickfeed').innerHTML = html;
+  document.querySelectorAll('#tickfeed .live-meta').forEach(el => {
+    if (el.scrollWidth > el.clientWidth) el.title = el.textContent;
+    else el.removeAttribute('title');
+  });
 }
 drawTicks();
 
 /* ── timeline ──────────────────────────────────────────────────────── */
 const TIMELINE = [
-  { d: "May 18",      t: "Paper run selected candidates", b: "Trader v2.12.9 and dashboard v2.0.10 verified with CCCC, HPP, MARA, HCWB, AGPU, CHGG, ZIP, CDXS, BW, BLZE.", k: "now" },
-  { d: "Week of May 19", t: "Control observation",        b: "Daily notes, actual-vs-expected review, and no mid-session tuning.", k: "" },
-  { d: "May 23",      t: "Git + VPS shakeout",            b: "Create stable release tag, set up Windows VPS for paper runtime, and protect secrets from Git.", k: "" },
-  { d: "End of week", t: "One-week VWAP research",        b: "Compare actual paper trades against no-VWAP and with-VWAP one-week backtests.", k: "" },
-  { d: "Go decision", t: "Live readiness decision",       b: "Promote only if trading evidence, operational evidence, and process evidence are green.", k: "" },
+  { d: "May 17",      t: "Screen50 research complete",     b: "Finviz/Merrill/Schwab → 50 candidates; no-VWAP baseline +0.14% on Schwab 5m bars.", k: "done" },
+  { d: "May 18–22",   t: "Paper control (formal test)",    b: "CDXS, BLZE, MARA; FIFO P/L, ratchet/bracket evidence, dashboard v2.0.135.", k: "done" },
+  { d: "May 26–29",   t: "Week 1 live + paper watchlist",  b: "Paper → 7 symbols (UPXI…PIII). Live lane; first loss Fri May 23; Week 1 observation May 26–29.", k: "now" },
+  { d: "May 19–30",   t: "Control observation",            b: "Daily notes, Alpaca vs dashboard, no non-critical intraday code.", k: "now" },
+  { d: "Week May 26", t: "Off-hours web data (WEB-001)",   b: "Fresh data.json / live-data.json when market closed; not startup-only S3.", k: "" },
+  { d: "June 2026",   t: "Go / live cockpit decision",     b: "Promote only if trading, ops, and process gates green—not backtest optics alone.", k: "" },
 ];
 function drawTimeline() {
   const html = TIMELINE.map((x, i) => `
@@ -1096,75 +1482,462 @@ window.addEventListener('scroll', () => {
 });
 
 /* ── live data.json fetch ───────────────────────────────────────────
- * Fetches data.json from S3 on load. If successful, updates:
- *   - Status pill: live equity + market open/closed
- *   - Ongoing section: equity, exposure, buying power, open P&L
- *   - Footer: last data timestamp
- * If fetch fails, page stays fully static — no broken UI.
+ * Fetches data.json + live-data.json on load; re-fetches every 60s while
+ * either feed reports market_open. Updates hero stats, status pill, ongoing
+ * cards, footer. If fetch fails, page stays static until next tick.
  * ─────────────────────────────────────────────────────────────────── */
 const DATA_URL = 'https://sweetstrategytrader.com/data.json';
+const LIVE_DATA_URL = 'https://sweetstrategytrader.com/live-data.json';
+const HERO_REFRESH_MS = 60_000;
+let heroRefreshId = null;
+const SCREEN_FIELD_COUNT = 161;
+const SCREEN_FINAL_COUNT = 7;
+const PAPER_SYMBOLS_FALLBACK = ['ASST', 'NOK', 'PIII', 'RDW', 'RXT', 'SOBR', 'UPXI'];
+/* May 23, 2026 — 45d Schwab 5m no_vwap backtest (Backtest/finviz_merrill_schwab_candidates_long_short_5min.xlsx) */
+const BACKTEST_NO_VWAP_PL = [
+  { sym: 'ASST', long: 3.18, short: 3.76 },
+  { sym: 'NOK', long: 44.69, short: 3.14 },
+  { sym: 'PIII', long: 0.37, short: -4.08 },
+  { sym: 'RDW', long: 36.19, short: 1.63 },
+  { sym: 'RXT', long: 22.58, short: 12.87 },
+  { sym: 'SOBR', long: 9.16, short: 11.35 },
+  { sym: 'UPXI', long: 21.44, short: -10.82 },
+];
+
+function compareSymbolName(a, b) {
+  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
+}
+
+function sortRowsBySymbol(rows) {
+  return rows.slice().sort((a, b) => compareSymbolName(a.sym, b.sym));
+}
+
+function fmt$(v) {
+  return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtPct(v, digits) {
+  const n = Number(v);
+  let d = digits;
+  if (d == null) {
+    const abs = Math.abs(n);
+    d = abs > 0 && abs < 1 ? 2 : 1;
+  }
+  const sign = n >= 0 ? '+' : '';
+  return sign + n.toFixed(d) + '%';
+}
+
+function currentBusinessDayEt() {
+  return new Date().toLocaleString('en-US', {
+    timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric',
+  }) + ' ET';
+}
+
+function feedAgeLabel(iso) {
+  if (!iso) return 'feed age unknown';
+  const genAt = new Date(iso);
+  if (Number.isNaN(genAt.getTime())) return 'feed age unknown';
+  const ageMin = Math.max(0, Math.round((Date.now() - genAt.getTime()) / 60000));
+  const et = genAt.toLocaleString('en-US', {
+    timeZone: 'America/New_York', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  return ageMin < 120 ? `updated ${et} ET (${ageMin}m ago)` : `updated ${et} ET`;
+}
+
+function setStatValue(el, value, positive) {
+  if (!el) return;
+  el.textContent = value;
+  if (positive == null) el.className = 'stat-value neutral';
+  else el.className = 'stat-value ' + (positive ? 'pos' : 'neg');
+}
+
+function setMoneyValue(el, amount) {
+  if (!el) return;
+  const n = Number(amount);
+  el.textContent = fmt$(n);
+  el.className = 'stat-value ' + (n > 0 ? 'pos' : n < 0 ? 'neg' : 'neutral');
+}
+
+function feedSymbolList(feed, fallback) {
+  const base = fallback.slice().sort(compareSymbolName);
+  if (feed && feed.signals && typeof feed.signals === 'object') {
+    const keys = Object.keys(feed.signals).filter(Boolean).sort(compareSymbolName);
+    if (keys.length) return keys;
+  }
+  return base;
+}
+
+function paperFrameworkBase(account) {
+  const a = account || {};
+  return parseFloat(a.simulated_equity ?? PAPER_FRAMEWORK_START);
+}
+
+function isBrokerScaleBalance(value, account) {
+  if (value == null) return false;
+  const v = Number(value);
+  const base = paperFrameworkBase(account);
+  return v > Math.max(5000, base * 3);
+}
+
+function paperFrameworkOpening(account) {
+  const a = account || {};
+  for (const key of ['session_opening_working_balance', 'opening_equity', 'equity']) {
+    if (a[key] != null) {
+      const val = parseFloat(a[key]);
+      if (!isBrokerScaleBalance(val, a)) return val;
+    }
+  }
+  return paperFrameworkBase(a);
+}
+
+function paperFrameworkEquity(account) {
+  const a = account || {};
+  const sim = paperFrameworkBase(a);
+  const realized = parseFloat(a.realized_pl_since_reset ?? 0);
+  const unreal = parseFloat(a.unrealized_pl_today ?? 0);
+  return sim + realized + unreal;
+}
+
+function paperFrameworkExposurePct(account, positions) {
+  const frameworkEq = paperFrameworkEquity(account);
+  const cap = parseFloat(account?.exposure_cap ?? 40);
+  const deployed = (positions || []).reduce((s, p) => s + Math.abs(parseFloat(p.market_value || 0)), 0);
+  if (!frameworkEq || frameworkEq <= 0) return 0;
+  return (deployed / frameworkEq) * 100;
+}
+
+function frameworkReturnPct(equity, opening) {
+  const open = parseFloat(opening ?? PAPER_FRAMEWORK_START);
+  if (!open) return 0;
+  return ((parseFloat(equity) - open) / open) * 100;
+}
+
+function normFillSide(event, side) {
+  const e = String(event || '').toLowerCase();
+  const s = String(side || '').toLowerCase();
+  if (e.includes('buy') || s === 'buy') return 'buy';
+  if (e.includes('sell_short') || s === 'sell_short') return 'sell_short';
+  if (e.includes('sell') || s === 'sell') return 'sell';
+  return '';
+}
+
+function roundCents(v) {
+  return Math.round(Number(v) * 100) / 100;
+}
+
+function longShortPlBySymbol(fills) {
+  const rows = (fills || []).slice().sort((a, b) =>
+    String(a.timestamp_utc || a.ts || '').localeCompare(String(b.timestamp_utc || b.ts || ''),
+    ));
+  let posQty = 0;
+  let avgEntry = 0;
+  let longPl = 0;
+  let shortPl = 0;
+
+  rows.forEach((fill) => {
+    const side = normFillSide(fill.event, fill.side);
+    const qty = Number(fill.qty || 0);
+    const price = Number(fill.price || 0);
+    if (qty <= 0 || price <= 0 || !side) return;
+    let remaining = qty;
+
+    if (side === 'buy') {
+      while (remaining > 1e-9 && posQty < -1e-9) {
+        const match = Math.min(remaining, Math.abs(posQty));
+        shortPl += roundCents((avgEntry - price) * match);
+        posQty += match;
+        remaining -= match;
+        if (Math.abs(posQty) < 1e-9) { posQty = 0; avgEntry = 0; }
+      }
+      if (remaining > 1e-9) {
+        if (posQty <= 1e-9) {
+          avgEntry = price;
+          posQty = remaining;
+        } else {
+          avgEntry = (avgEntry * posQty + price * remaining) / (posQty + remaining);
+          posQty += remaining;
+        }
+      }
+    } else if (side === 'sell' || side === 'sell_short') {
+      while (remaining > 1e-9 && posQty > 1e-9) {
+        const match = Math.min(remaining, posQty);
+        longPl += roundCents((price - avgEntry) * match);
+        posQty -= match;
+        remaining -= match;
+        if (posQty <= 1e-9) { posQty = 0; avgEntry = 0; }
+      }
+      if (remaining > 1e-9) {
+        if (posQty >= -1e-9) {
+          avgEntry = price;
+          posQty = -remaining;
+        } else {
+          const shortAbs = Math.abs(posQty);
+          avgEntry = (avgEntry * shortAbs + price * remaining) / (shortAbs + remaining);
+          posQty -= remaining;
+        }
+      }
+    }
+  });
+
+  return { long: roundCents(longPl), short: roundCents(shortPl) };
+}
+
+function phasePlRowsFromFeeds(paper, live, symbols) {
+  const mergeActs = (feed) => (feed && !feed.placeholder ? (feed.activity_log || []) : []);
+  const acts = [...mergeActs(paper), ...mergeActs(live)];
+  const bySym = {};
+  acts.forEach((e) => {
+    if (String(e.status || '').toUpperCase() !== 'FILLED') return;
+    if (!symbols.includes(e.symbol)) return;
+    const side = normFillSide(e.event, e.side);
+    if (!['buy', 'sell', 'sell_short'].includes(side)) return;
+    (bySym[e.symbol] ||= []).push(e);
+  });
+  return symbols.map((sym) => {
+    const pl = longShortPlBySymbol(bySym[sym] || []);
+    return { sym, long: pl.long, short: pl.short };
+  });
+}
+
+function plCellClass(v) {
+  const n = Number(v);
+  if (n > 0) return 'pos';
+  if (n < 0) return 'neg';
+  return 'neutral';
+}
+
+function fmtPlCell(v) {
+  const n = Number(v);
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+  return sign + fmt$(Math.abs(n));
+}
+
+function renderPlTable(bodyId, footId, rows) {
+  const body = document.getElementById(bodyId);
+  const foot = document.getElementById(footId);
+  if (!body || !foot) return;
+  let totalLong = 0;
+  let totalShort = 0;
+  body.innerHTML = sortRowsBySymbol(rows).map((row) => {
+    totalLong += Number(row.long);
+    totalShort += Number(row.short);
+    return `<tr>
+      <td>${row.sym}</td>
+      <td class="${plCellClass(row.long)}">${fmtPlCell(row.long)}</td>
+      <td class="${plCellClass(row.short)}">${fmtPlCell(row.short)}</td>
+    </tr>`;
+  }).join('');
+  foot.innerHTML = `<tr>
+    <td>Total</td>
+    <td class="${plCellClass(totalLong)}">${fmtPlCell(totalLong)}</td>
+    <td class="${plCellClass(totalShort)}">${fmtPlCell(totalShort)}</td>
+  </tr>`;
+}
+
+function updateScreenFieldCopy(finalCount) {
+  const el = document.getElementById('heroScreenFieldCopy');
+  if (!el) return;
+  el.textContent =
+    `From a field of ${SCREEN_FIELD_COUNT} candidates the final ${finalCount} are:`;
+}
+
+function applyHeroStats(paper, live) {
+  const symbols = feedSymbolList(paper, PAPER_SYMBOLS_FALLBACK);
+  const finalCount = symbols.length || SCREEN_FINAL_COUNT;
+  updateScreenFieldCopy(finalCount);
+
+  renderPlTable('heroBacktestBody', 'heroBacktestFoot', BACKTEST_NO_VWAP_PL);
+
+  const phaseRows = phasePlRowsFromFeeds(paper, live, symbols);
+  renderPlTable('heroPhasePlBody', 'heroPhasePlFoot', phaseRows);
+
+  if (paper && !paper.placeholder) {
+    const a = paper.account || {};
+    const paperEq = paperFrameworkEquity(a);
+    const paperOpen = parseFloat(a.session_opening_working_balance ?? PAPER_FRAMEWORK_START);
+    const paperRet = frameworkReturnPct(paperEq, paperOpen);
+
+    setStatValue(
+      document.getElementById('heroPaperReturn'),
+      fmtPct(paperRet),
+      paperRet > 0 ? true : paperRet < 0 ? false : null,
+    );
+    if (paperEq > PAPER_FRAMEWORK_START || (paper.activity_log || []).length) {
+      setMoneyValue(document.getElementById('heroEquityPaper'), paperEq);
+    }
+  }
+
+  if (live && !live.placeholder && live.feed_status !== 'placeholder') {
+    const la = live.account || {};
+    const liveEq = parseFloat(la.equity ?? la.opening_equity ?? 0);
+    const liveOpen = parseFloat(la.opening_equity ?? liveEq ?? 0);
+    const liveRet = frameworkReturnPct(liveEq, liveOpen);
+
+    setStatValue(document.getElementById('heroLiveFrameworkReturn'), fmtPct(liveRet), liveRet > 0 ? true : liveRet < 0 ? false : null);
+    if (liveEq) setMoneyValue(document.getElementById('heroEquityLive'), liveEq);
+  }
+}
+
+function setDualValue(id, text, positive) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'dual-value' + (positive == null ? ' neutral' : positive ? ' pos' : ' neg');
+}
+
+function updateChartMeta(paper, live) {
+  const paperEq = paper && !paper.placeholder ? paperFrameworkEquity(paper.account) : chartPaperEq;
+  const liveEq = live && !live.placeholder && live.feed_status !== 'placeholder'
+    ? parseFloat((live.account || {}).equity ?? chartLiveEq)
+    : chartLiveEq;
+  chartPaperEq = paperEq;
+  chartLiveEq = liveEq;
+  const close = Math.round(paperEq * 100) / 100;
+  PAPER_DAILY_CLOSE['May 23'] = close;
+  PAPER_DAILY_CLOSE['May 24'] = close;
+  PAPER_DAILY_CLOSE['May 25'] = close;
+  const pEl = document.getElementById('chartMetaPaper');
+  const lEl = document.getElementById('chartMetaLive');
+  if (pEl) {
+    pEl.textContent = fmt$(paperEq);
+    pEl.className = 'v ' + (paperEq >= PAPER_FRAMEWORK_START ? 'pos' : paperEq < PAPER_FRAMEWORK_START ? 'neg' : '');
+  }
+  if (lEl) {
+    lEl.textContent = fmt$(liveEq);
+    lEl.className = 'v ' + (liveEq >= PAPER_FRAMEWORK_START ? 'pos' : 'neg');
+  }
+  drawEquity();
+}
+
+function updateScorecard(paper, live) {
+  const aside = document.getElementById('scorecardAside');
+  const nowEt = new Date().toLocaleString('en-US', {
+    timeZone: 'America/New_York', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  if (aside) aside.textContent = `Updated ${nowEt} ET · data.json + live-data.json`;
+
+  let paperEq = chartPaperEq;
+  let paperRet = frameworkReturnPct(paperEq, PAPER_FRAMEWORK_START);
+  let paperRealized = 0;
+  let paperExp = 0;
+  let paperActs = 0;
+  let paperAge = '—';
+
+  if (paper && !paper.placeholder) {
+    const a = paper.account || {};
+    paperEq = paperFrameworkEquity(a);
+    const open = paperFrameworkOpening(a);
+    paperRet = frameworkReturnPct(paperEq, open);
+    paperRealized = parseFloat(a.realized_pl_today ?? 0);
+    paperExp = paperFrameworkExposurePct(a, paper.positions);
+    paperActs = (paper.activity_log || []).length;
+    paperAge = paper.generated_at ? feedAgeLabel(paper.generated_at) : '—';
+  }
+
+  let liveEq = chartLiveEq;
+  let liveRet = frameworkReturnPct(chartLiveEq, PAPER_FRAMEWORK_START);
+  let liveRealized = 0;
+  let liveExp = 0;
+  let liveActs = 0;
+  let liveAge = '—';
+
+  if (live && !live.placeholder && live.feed_status !== 'placeholder') {
+    const la = live.account || {};
+    liveEq = parseFloat(la.equity ?? la.opening_equity ?? 0);
+    const open = parseFloat(la.opening_equity ?? liveEq);
+    liveRet = frameworkReturnPct(liveEq, open);
+    liveRealized = la.realized_pl_today != null ? parseFloat(la.realized_pl_today) : 0;
+    liveExp = parseFloat(la.exposure_pct ?? 0);
+    liveActs = (live.activity_log || []).length;
+    liveAge = live.generated_at ? feedAgeLabel(live.generated_at) : '—';
+  }
+
+  setDualValue('scDualPaperEq', fmt$(paperEq), paperEq > PAPER_FRAMEWORK_START ? true : paperEq < PAPER_FRAMEWORK_START ? false : null);
+  setDualValue('scDualLiveEq', fmt$(liveEq), liveEq >= PAPER_FRAMEWORK_START ? true : liveEq < PAPER_FRAMEWORK_START ? false : null);
+  setDualValue('scDualPaperRet', fmtPct(paperRet), paperRet > 0 ? true : paperRet < 0 ? false : null);
+  setDualValue('scDualLiveRet', fmtPct(liveRet), liveRet > 0 ? true : liveRet < 0 ? false : null);
+  setDualValue('scDualPaperRealized', fmt$(paperRealized), paperRealized > 0 ? true : paperRealized < 0 ? false : null);
+  setDualValue('scDualLiveRealized', fmt$(liveRealized), liveRealized > 0 ? true : liveRealized < 0 ? false : null);
+  setDualValue('scDualPaperExp', paperExp.toFixed(1) + '%', null);
+  setDualValue('scDualLiveExp', liveExp.toFixed(1) + '%', null);
+
+  const feedNote = document.getElementById('scDualFeedNote');
+  if (feedNote) feedNote.textContent = `paper ${paperAge} · live ${liveAge}`;
+  const actNote = document.getElementById('scDualActNote');
+  if (actNote) {
+    actNote.textContent = `paper ${paperActs} · live ${liveActs} fill${(paperActs + liveActs) === 1 ? '' : 's'}`;
+  }
+  const retNote = document.getElementById('scDualRetNote');
+  if (retNote) retNote.textContent = `${currentBusinessDayEt()} · vs session open · Live Week 1 May 26–29`;
+}
+
+function updatePaperSectionMeta(paper, live) {
+  const el = document.getElementById('paperSectionAside');
+  if (!el) return;
+  const nowEt = new Date().toLocaleString('en-US', {
+    timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  let line = `Live Week 1 · May 26 – 29 · page ${nowEt} ET`;
+  if (paper && paper.generated_at) line += ` · paper ${feedAgeLabel(paper.generated_at)}`;
+  if (live && live.generated_at) line += ` · live ${feedAgeLabel(live.generated_at)}`;
+  el.textContent = line;
+}
+
+function scheduleHeroRefresh(paper, live) {
+  if (heroRefreshId != null) {
+    clearInterval(heroRefreshId);
+    heroRefreshId = null;
+  }
+  const marketOpen = (paper && paper.market_open === true) || (live && live.market_open === true);
+  if (!marketOpen) return;
+  heroRefreshId = setInterval(() => { fetchLiveData(); }, HERO_REFRESH_MS);
+}
 
 async function fetchLiveData() {
   try {
-    const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
-    if (!res.ok) return;
-    const raw = await res.text();
-    let data;
-    try { data = JSON.parse(raw); } catch(parseErr) { return; } // truncated / corrupt — stay static
+    const [paperRes, liveRes] = await Promise.all([
+      fetch(`${DATA_URL}?t=${Date.now()}`),
+      fetch(`${LIVE_DATA_URL}?t=${Date.now()}`),
+    ]);
+
+    let data = null;
+    let live = null;
+
+    if (paperRes.ok) {
+      const raw = await paperRes.text();
+      try { data = JSON.parse(raw); } catch (_) { data = null; }
+    }
+    if (liveRes.ok) {
+      try { live = await liveRes.json(); } catch (_) { live = null; }
+    }
+
+    applyHeroStats(data, live);
+    updateChartMeta(data, live);
+    updateScorecard(data, live);
+    updateWeeklyLanes(data, live);
+    updatePaperSectionMeta(data, live);
+    scheduleHeroRefresh(data, live);
+
+    const brandMeta = document.getElementById('brandMeta');
+    if (brandMeta) {
+      const paperVer = data && data.version ? `paper v${data.version}` : 'paper v2.22.29';
+      const liveVer = live && live.version ? `live v${live.version}` : 'live v2.22.28';
+      brandMeta.textContent = `site v1.0.6 · ${paperVer} · ${liveVer}`;
+    }
+
+    if (!data) return;
 
     const a = data.account || {};
-    const mkt = data.market_open;
-
-    // Hero paper return card — from live equity vs $1000 start
-    const fmt$ = v => '$' + v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-    const workingBalance = a.working_balance !== undefined ? parseFloat(a.working_balance) : parseFloat(a.equity || 0);
-    if (workingBalance) {
-      const eq       = workingBalance;
-      const start    = 1000.00;
-      const ret      = ((eq - start) / start) * 100;
-      const retSign  = ret >= 0 ? '+' : '';
-      const retEl    = document.getElementById('heroPaperReturn');
-      const subEl    = document.getElementById('heroPaperSub');
-      if (retEl) {
-        retEl.textContent = retSign + ret.toFixed(1) + '%';
-        retEl.className   = 'stat-value ' + (ret >= 0 ? 'pos' : 'neg');
-      }
-      if (subEl) {
-        subEl.textContent = '$1,000 → ' + fmt$(eq) + ' · paper';
-      }
-    }
-
-    // Status pill — phase-aware label, red alert when equity < $1,000
-    const pill = document.getElementById('statusPill');
-    const txt  = document.getElementById('statusText');
-    if (pill && txt && workingBalance) {
-      const eq      = workingBalance;
-      const eqDisp  = '$' + eq.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-
-      // Phase by current date (America/New_York is implicit — page viewer's local clock is fine for marketing copy)
-      const now = new Date();
-      let phase = 'GO DECISION';
-      if (now < new Date(2026,4,23)) phase = 'PAPER CONTROL';
-      else if (now < new Date(2026,4,31)) phase = 'VPS SHAKEOUT';
-      else if (now < new Date(2026,5,2))  phase = 'PREP';
-
-      const prefix = mkt ? 'PAPER · ' + phase : 'PAPER · CLOSED';
-      txt.textContent = prefix + ' · ' + eqDisp;
-
-      // Red when equity below $1,000 — overrides phase border color
-      if (eq < 1000) {
-        pill.classList.add('alert');
-      } else {
-        pill.classList.remove('alert');
-        pill.style.borderColor = mkt ? 'var(--accent)' : 'var(--border-s)';
-      }
-    }
+    const workingBalance = paperFrameworkEquity(a);
 
     // Ongoing section cards — populate with live account data
     const ongoingCards = document.querySelectorAll('#ongoing .cards .card');
     if (ongoingCards.length >= 4 && workingBalance) {
       const eq    = workingBalance;
-      const exp   = parseFloat(a.exposure_pct || 0);
+      const exp   = paperFrameworkExposurePct(a, data.positions);
 
       // Total open P&L from positions
       const positions = data.positions || [];
@@ -1173,7 +1946,7 @@ async function fetchLiveData() {
 
       // Card 0: Equity
       ongoingCards[0].querySelector('.card-value').textContent = fmt$(eq);
-      ongoingCards[0].querySelector('.card-name').textContent  = 'Equity · live';
+      ongoingCards[0].querySelector('.card-name').textContent  = 'Equity · paper';
 
       // Card 1: Open P&L
       const plEl = ongoingCards[1].querySelector('.card-value');
@@ -1196,18 +1969,27 @@ async function fetchLiveData() {
         `<span>average business day</span><span>control phase</span>`;
     }
 
-    // Footer timestamp
-    const footer = document.querySelector('footer span:last-child');
+    const footer = document.getElementById('footerMeta');
     if (footer && data.generated_at) {
       const genAt = new Date(data.generated_at);
-      const et = genAt.toLocaleString('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
-      footer.textContent = `data.json updated ${et} ET · v${data.version || ''}`;
+      const et = genAt.toLocaleString('en-US', {
+        timeZone: 'America/New_York', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+      const liveVer = live && live.version ? ` · live trader v${live.version}` : '';
+      const liveNote = live && live.generated_at
+        ? ` · live-data ${feedAgeLabel(live.generated_at)}`
+        : '';
+      footer.textContent =
+        `site v1.0.6 · paper trader v${data.version || '—'} · dashboard v2.0.135 · data.json ${et} ET${liveVer}${liveNote}`;
     }
 
-  } catch(e) {
+  } catch (_) {
     // Fail silently — page stays static
   }
 }
+
+applyHeroStats(null, null);
 
 fetchLiveData();
 

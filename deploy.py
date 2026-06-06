@@ -4,7 +4,8 @@ deploy.py — Strategy Trader S3 + CloudFront deployment helper.
 Three-phase deploy with version enforcement:
 
     PHASE 1: PRE-DEPLOYMENT
-        - Read local version (HTML comment + <meta> tag, must agree)
+        - Syntax-check inline JavaScript in .html files (node --check)
+        - Read local version (HTML banner, must be complete)
         - Fetch remote version via CloudFront
         - Compare versions; refuse unversioned local; refuse downgrade (unless --force)
         - Report MD5/ETag drift, headers, x-cache state
@@ -35,14 +36,18 @@ Exit codes:
     0  success
     1  verification failed
     2  AWS CLI error
-    3  local file missing or unversioned
+    3  local file missing, unversioned banner, or JS syntax error
     4  refused (downgrade / same version without --force)
 """
 
 from __future__ import annotations
 
-__version__ = "1.1.0"
-__updated__ = "2026-05-14"
+__version__ = "1.2.1"
+__updated__ = "2026-05-21"
+# v1.2.1: Dashboard PRE — HTML contract checks + dashboard_account_tests.py
+#         (May21 fills, activity log SELL_SHORT, P/L not cash-flow) before upload.
+# v1.2.0: PRE gate for .html — extract inline <script> blocks and run
+#         `node --check` before any upload. Aborts deploy on syntax errors.
 # v1.1.0: Two-step deploy routing by file extension.
 #         Step 1: read file extension.
 #         Step 2: .html  → versioned flow (banner enforcement + semver)
@@ -55,12 +60,14 @@ __updated__ = "2026-05-14"
 
 import argparse
 import hashlib
+import os
 import json
 import logging
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -109,6 +116,47 @@ ASSETS: dict[str, Asset] = {
         cf_path="/dashboard.html",
         live_url=f"{SITE_BASE_URL}/dashboard.html",
     ),
+    "paper-framework-audit": Asset(
+        name="paper-framework-audit",
+        local_path=PROJECT_ROOT / "Dashboard" / "paper_framework_audit.json",
+        s3_key="paper-framework-audit.json",
+        cf_path="/paper-framework-audit.json",
+        live_url=f"{SITE_BASE_URL}/paper-framework-audit.json",
+        content_type="application/json",
+        cache_control="no-cache",
+    ),
+    "live-dashboard": Asset(
+        name="live-dashboard",
+        local_path=PROJECT_ROOT / "Dashboard" / "live-dashboard.html",
+        s3_key="live-dashboard.html",
+        cf_path="/live-dashboard.html",
+        live_url=f"{SITE_BASE_URL}/live-dashboard.html",
+    ),
+    "live-data": Asset(
+        name="live-data",
+        local_path=PROJECT_ROOT / "Dashboard" / "live-data.json",
+        s3_key="live-data.json",
+        cf_path="/live-data.json",
+        live_url=f"{SITE_BASE_URL}/live-data.json",
+        content_type="application/json",
+        cache_control="no-cache",
+    ),
+    "schwab-live-dashboard": Asset(
+        name="schwab-live-dashboard",
+        local_path=PROJECT_ROOT / "Dashboard" / "schwab-live-dashboard.html",
+        s3_key="schwab-live-dashboard.html",
+        cf_path="/schwab-live-dashboard.html",
+        live_url=f"{SITE_BASE_URL}/schwab-live-dashboard.html",
+    ),
+    "schwab-live-data": Asset(
+        name="schwab-live-data",
+        local_path=PROJECT_ROOT / "Dashboard" / "schwab-live-data.json",
+        s3_key="schwab-live-data.json",
+        cf_path="/schwab-live-data.json",
+        live_url=f"{SITE_BASE_URL}/schwab-live-data.json",
+        content_type="application/json",
+        cache_control="no-cache",
+    ),
     "index": Asset(
         name="index",
         local_path=PROJECT_ROOT / "Web" / "index.html",
@@ -131,6 +179,24 @@ ASSETS: dict[str, Asset] = {
         live_url=f"{SITE_BASE_URL}/data.json",
         content_type="application/json",
         cache_control="no-cache",
+    ),
+    "startup-audio": Asset(
+        name="startup-audio",
+        local_path=PROJECT_ROOT / "Dashboard" / "audio" / "pixabayaggressive.mp3",
+        s3_key="audio/pixabayaggressive.mp3",
+        cf_path="/audio/pixabayaggressive.mp3",
+        live_url=f"{SITE_BASE_URL}/audio/pixabayaggressive.mp3",
+        content_type="audio/mpeg",
+        cache_control="max-age=86400",
+    ),
+    "crash-audio": Asset(
+        name="crash-audio",
+        local_path=PROJECT_ROOT / "Dashboard" / "audio" / "submarinecrash.mp3",
+        s3_key="audio/submarinecrash.mp3",
+        cf_path="/audio/submarinecrash.mp3",
+        live_url=f"{SITE_BASE_URL}/audio/submarinecrash.mp3",
+        content_type="audio/mpeg",
+        cache_control="max-age=86400",
     ),
 }
 
@@ -336,6 +402,145 @@ def md5_file(path: Path) -> str:
     return h.hexdigest()
 
 
+# Inline <script> without src= — dashboard logic lives here.
+_INLINE_SCRIPT_RE = re.compile(
+    r"<script\b(?![^>]*\bsrc\s*=)([^>]*)>(.*?)</script>",
+    re.IGNORECASE | re.DOTALL,
+)
+_SKIP_SCRIPT_TYPES = frozenset({
+    "application/json",
+    "application/ld+json",
+    "text/template",
+})
+
+
+def resolve_node_executable() -> str | None:
+    """node on PATH, else common installs (incl. Cursor bundled node.exe)."""
+    found = shutil.which("node")
+    if found:
+        return found
+    local = os.environ.get("LOCALAPPDATA", "")
+    for candidate in (
+        Path(r"C:\Program Files\nodejs\node.exe"),
+        Path(local) / "Programs" / "cursor" / "resources" / "app" / "resources" / "helpers" / "node.exe",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def check_html_javascript_syntax(html_path: Path, html_text: str | None = None) -> None:
+    """
+    Run `node --check` on every inline <script> block in an HTML file.
+    Aborts the deploy (exit 3) on the first syntax error.
+    """
+    node_exe = resolve_node_executable()
+    if node_exe is None:
+        log.error("Node.js not on PATH — cannot syntax-check %s", html_path.name)
+        log.error("Install Node.js or fix PATH before deploying HTML assets.")
+        sys.exit(2)
+
+    text = html_text if html_text is not None else html_path.read_text(encoding="utf-8")
+    blocks = _INLINE_SCRIPT_RE.findall(text)
+    if not blocks:
+        log.warning("No inline <script> in %s — JS syntax check skipped", html_path.name)
+        return
+
+    checked = 0
+    for index, (attrs, js) in enumerate(blocks, start=1):
+        js = js.strip()
+        if not js:
+            continue
+        type_match = re.search(r'\btype\s*=\s*["\']([^"\']+)["\']', attrs, re.I)
+        if type_match and type_match.group(1).strip().lower() in _SKIP_SCRIPT_TYPES:
+            continue
+
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                suffix=".js",
+                delete=False,
+                encoding="utf-8",
+            ) as tmp:
+                tmp.write(js)
+                tmp_path = Path(tmp.name)
+
+            result = subprocess.run(
+                [node_exe, "--check", str(tmp_path)],
+                capture_output=True,
+                text=True,
+            )
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+
+        if result.returncode != 0:
+            log.error("JavaScript SYNTAX ERROR in %s (inline script #%d)", html_path.name, index)
+            detail = (result.stderr or result.stdout or "node --check failed").strip()
+            for line in detail.splitlines():
+                log.error("  %s", line)
+            sys.exit(3)
+
+        checked += 1
+
+    log.info("JS syntax: OK (%d block(s) passed node --check)", checked)
+
+
+_DASHBOARD_REQUIRED_SNIPPETS = (
+    "paperRealizedPlFromActivity",
+    "'SELL_SHORT'",
+    "Realized:",
+    "gate-head live",
+    "gate-live-empty",
+)
+_DASHBOARD_FORBIDDEN_SNIPPETS = (
+    "paperSessionRealizedFromActivity",
+)
+
+
+def check_dashboard_html_contract(html_text: str, html_path: Path) -> None:
+    """Static gates for dashboard account math + activity log (before Playwright)."""
+    missing = [s for s in _DASHBOARD_REQUIRED_SNIPPETS if s not in html_text]
+    if missing:
+        log.error("Dashboard contract missing in %s: %s", html_path.name, ", ".join(missing))
+        sys.exit(3)
+    forbidden = [s for s in _DASHBOARD_FORBIDDEN_SNIPPETS if s in html_text]
+    if forbidden:
+        log.error("Dashboard contract violation in %s (legacy cash-flow): %s",
+                  html_path.name, ", ".join(forbidden))
+        sys.exit(3)
+    if "tradeEvents" not in html_text or "SELL_SHORT" not in html_text:
+        log.error("Dashboard activity log must include SELL_SHORT in tradeEvents.")
+        sys.exit(3)
+    log.info("Dashboard HTML contract: OK (P/L snapshot + SELL_SHORT in activity filter)")
+
+
+def run_dashboard_account_tests() -> None:
+    """Run filled-order regression tests; abort deploy on failure."""
+    test_script = PROJECT_ROOT / "dashboard_account_tests.py"
+    if not test_script.is_file():
+        log.error("Missing %s — cannot deploy dashboard.", test_script)
+        sys.exit(3)
+    log.info("Running dashboard_account_tests.py (May21 orders + Playwright)...")
+    result = subprocess.run(
+        [sys.executable, str(test_script)],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if result.stdout:
+        for line in result.stdout.strip().splitlines():
+            log.info("  %s", line)
+    if result.returncode != 0:
+        log.error("dashboard_account_tests.py FAILED — deploy aborted.")
+        if result.stderr:
+            for line in result.stderr.strip().splitlines():
+                log.error("  %s", line)
+        sys.exit(3)
+    log.info("dashboard_account_tests.py: all scenarios passed")
+
+
 # ---------------------------------------------------------------------------
 # PHASE 1: PRE-DEPLOYMENT
 # ---------------------------------------------------------------------------
@@ -394,6 +599,10 @@ def _phase_pre_versioned(asset: Asset, force: bool) -> PreResult:
     Refuses deploy if banner is missing or incomplete.
     """
     local_text = asset.local_path.read_text(encoding="utf-8")
+    check_html_javascript_syntax(asset.local_path, local_text)
+    if asset.name == "dashboard":
+        check_dashboard_html_contract(local_text, asset.local_path)
+        run_dashboard_account_tests()
     banner     = parse_banner(local_text)
 
     if not banner.complete:
@@ -646,11 +855,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     for name, help_text in [
         ("status", "PRE only: report local vs S3 vs live, no changes."),
-        ("dashboard", "Full flow for dashboard."),
+        ("dashboard", "Full flow for paper dashboard."),
+        ("live-dashboard", "Full flow for live dashboard."),
+        ("live-data", "Full flow for live-data.json seed/baseline."),
+        ("schwab-live-dashboard", "Full flow for Schwab live POC dashboard HTML."),
+        ("schwab-live-data", "Full flow for schwab-live-data.json seed/baseline."),
+        ("dashboards", "Full flow for paper + live dashboards."),
         ("index", "Full flow for index."),
         ("data", "Full flow for data.json (unversioned, MD5-only)."),
+        ("startup-audio", "Full flow for startup audio."),
+        ("crash-audio", "Full flow for crash alarm audio."),
+        ("audio", "Full flow for all dashboard audio."),
         ("both", "Full flow for dashboard + index."),
-        ("all",  "Full flow for dashboard + index + data."),
+        ("all",  "Full flow for dashboard + index + data + audio."),
     ]:
         s = sub.add_parser(name, help=help_text)
         s.add_argument("--force", action="store_true",
@@ -667,11 +884,20 @@ def main() -> None:
     if args.cmd == "status":
         targets = ["dashboard", "index"]
         status_only = True
+    elif args.cmd == "dashboards":
+        targets = ["dashboard", "live-dashboard"]
+        status_only = False
     elif args.cmd == "both":
         targets = ["dashboard", "index"]
         status_only = False
     elif args.cmd == "all":
-        targets = ["dashboard", "index", "data"]
+        targets = ["dashboard", "index", "data", "startup-audio", "crash-audio"]
+        status_only = False
+    elif args.cmd == "audio":
+        targets = ["startup-audio", "crash-audio"]
+        status_only = False
+    elif args.cmd == "dashboard":
+        targets = ["dashboard", "paper-framework-audit"]
         status_only = False
     else:
         targets = [args.cmd]

@@ -1,0 +1,9 @@
+# VM ops zip — extract to C:\StrategyTrader\Setup (never Strategy_Trader)
+vm_paths.py
+vm_verify_keys.py
+vm_finish_setup.py
+seed_vm_keys.py
+VM_FINISH_SETUP.bat
+SEED_VM_KEYS.bat
+install_trader_schedule.ps1
+README.txt

@@ -1,0 +1,14 @@
+{
+  "engine": "schwab",
+  "version": "1.4.1",
+  "updated_utc": "2026-06-06T17:22:00Z",
+  "ken_approved": true,
+  "source_root": "C:\\Users\\devuk\\OneDrive\\Coding Projects\\Strategy_Trader",
+  "files": {
+    "schwab_trader_engine.py": "eaa03ce92368c94fe60e96cadfeb85b1aea82cd178254d0d474d41957379fb0c",
+    "Scripts/run_schwab_trader.py": "327ed86929ac32ba9e40369ea924792fb5bc2ee68a47d23df48c0980820e36d7",
+    "watchlist_config.py": "369f8a6ecf41c75f58913d46586896ed13e7805a01b6255f7e82ac30fce0ddfd",
+    "Config/symbols_watchlist.json": "99aed54fa997aa4c93dc89db091d0f7291388041c62bfc990b24169febe3a3fe",
+    "Config/schwab_rejected_symbols.json": "dad4bb78a39bbbdfafcef01a1b74af4dd2b9dda3fb06e441afa74acfc3e645b9"
+  }
+}

@@ -1,0 +1,23 @@
+# Paper VM complete zip — trading runtime (all modules Alpaca_Trader imports)
+Alpaca_Trader.py
+Start_trader.cmd
+run_trader.cmd
+run_session_review.cmd
+requirements.txt
+config_loader.py
+market_data.py
+alpaca_data.py
+schwab_data.py
+trader_contract.py
+schwab_token_backup.py
+trade_logger.py
+email_alerter.py
+deploy.py
+session_review.py
+test_suite.py
+dashboard_account_tests.py
+dashboard_account_contract.py
+trader_account_tests.py
+Scripts\trader_process_guard.py
+Scripts\run_trader_locked.py
+Scripts\is_us_trading_day.py

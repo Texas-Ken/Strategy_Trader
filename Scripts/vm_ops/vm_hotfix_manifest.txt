@@ -1,0 +1,11 @@
+# 2026-05-26 — VM startup hotfix (no manual edits on VM)
+Alpaca_Trader.py
+alpaca_data.py
+schwab_data.py
+trader_contract.py
+Start_trader.cmd
+run_trader.cmd
+Scripts\trader_process_guard.py
+Scripts\run_trader_locked.py
+Scripts\is_us_trading_day.py
+Scripts\vm_ops\diagnose_vm_paper_start.ps1

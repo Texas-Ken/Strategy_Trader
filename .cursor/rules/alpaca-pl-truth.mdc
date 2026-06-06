@@ -1,0 +1,36 @@
+---
+description: Session P/L and data.json must use Alpaca fills only — never closes.csv for display
+alwaysApply: true
+---
+
+# Alpaca P/L truth (Strategy Trader)
+
+## Single source of truth
+
+**Operator-facing session P/L (paper dashboard)** = FIFO realized P/L from today's Alpaca FILL legs in `activity_log` — `paperRealizedPlFromActivity()` in dashboard HTML.
+
+**Not** cash-flow sum of fill amounts for display, **not** `closes.csv`, **not** `account.realized_pl_today` alone (trader field may differ).
+
+**Do not change `Alpaca_Trader.py`** to fix dashboard P/L display — see `no-trader-changes-for-display.mdc`.
+
+Contract: `Documentation/DATA_JSON_CONTRACT.md`
+
+## Before changing P/L code or answering "what did I make today?"
+
+1. Fetch or read `data.json` — cite `activity_log` rows.
+2. If numbers differ from `closes.csv`, state both; **display Alpaca**.
+3. Do not add a second JSON field that overrides fill sums without user approval.
+
+## Dashboard changes
+
+- Paper **Trades** line: `activity_log` only.
+- Do not reintroduce preference for `account.framework_trades_pl`.
+
+## Trader changes
+
+- `account.realized_pl_today` is trader-published; dashboard recomputes from `activity_log` for cards.
+- Never publish closes-vs-orders P/L in `data.json`.
+
+## If user says fills are wrong
+
+Investigate Alpaca API / rounding — do not silently switch to `closes.csv` for the dashboard.

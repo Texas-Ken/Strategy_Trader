@@ -1,0 +1,33 @@
+---
+description: Read and cite sources before trade, P/L, version, or fill claims
+alwaysApply: true
+---
+
+# Verify first
+
+No trade, P/L, version, or fill claim until the source is read and cited.
+
+## Before you state a fact
+
+| Claim type | Read first |
+|------------|------------|
+| Trader / module version | `VERSION =` in `Alpaca_Trader.py` (or live worktree copy) |
+| Dashboard version | Header in `Dashboard/*.html` |
+| Session P/L, fills today | Live `data.json` / `live-data.json` → `activity_log`; contract: `Documentation/DATA_JSON_CONTRACT.md` |
+| Symbols in test | `SYMBOLS` in `Alpaca_Trader.py` |
+| Incidents / recent changes | `Documentation/SESSION_NOTES.md`, `TODO_master.md` |
+| Local audit only | `orders.csv`, `closes.csv`, `trades.db` — label **audit**, not display P/L |
+
+## Citation
+
+- Use file paths and line ranges when quoting code.
+- For P/L: cite `activity_log` rows or account fields from the fetched JSON URL.
+- If data is missing or stale, say so — do not guess times, prices, or versions.
+
+## Names
+
+- **Strategy Trader** (platform), **Alpaca_Trader** (engine) — not "the bot".
+
+## Entry points
+
+- `AGENTS.md`, `Documentation/README.md`, `Documentation/VERIFY_FIRST.md`

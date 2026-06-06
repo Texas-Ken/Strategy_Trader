@@ -1,0 +1,39 @@
+---
+description: Ken defaults — tests first, no deploy unless asked, short replies, UI verify
+alwaysApply: true
+---
+
+# Ken defaults
+
+## Replies
+- Default **~15 lines** unless Ken asks for detail (debug, architecture, runbooks).
+- **Do not narrate tool calls** (file reads, shell, grep) in the reply—state outcomes only.
+- Long tables/reports: write to a file or Canvas; paste a short summary in chat.
+- Short. No long scroll. No justify failures.
+
+## Code
+- Minimal diff. Match existing style.
+- Workable on first try: run tests before saying done.
+
+## Tests (required)
+| Change | Run |
+|--------|-----|
+| Dashboard | `py dashboard_account_tests.py` |
+| Trader | `py test_suite.py` |
+| Either | `py session_review.py` |
+
+## Deploy
+- **Never** deploy unless Ken says **deploy**.
+- Dashboard deploy = `py deploy.py dashboard` only after tests pass.
+- **After deploy or trader change:** write release notes in the same turn (`promote-and-release-gate.mdc`) — Ken must not have to ask.
+
+## CSS / layout
+- Max one small change per turn.
+- **No deploy** for CSS.
+- Playwright screenshot `.card-gates` at 1280px; Ken approves image.
+
+## Git
+- **No git** (moratorium) — see `git-promote-safety.mdc`. Never `checkout` / `restore` on trader.
+
+## Multi-file
+- Trader → test → dashboard → test. One domain at a time.

@@ -1,8 +1,8 @@
 """
 ===============================================================
 Program: Strategy Trader — Schwab Data Module
-Version: 1.0.2
-Date:    2026-05-15
+Version: 1.0.12
+Date:    2026-05-26
 Author:  Ken + Claude AI
 Description:
     Provides SIP-quality 5-minute bar data from the Charles Schwab
@@ -34,6 +34,21 @@ Description:
         token_path     : Path to the JSON token file
 
 Changelog:
+    1.0.11 - 429: prefer stale cache quietly; global fetch spacing via shared_bar_cache.
+    1.0.10 - Fix now_utc closure bug in get_bars_schwab fetch helper.
+    1.0.9 - shared_bar_cache: per-symbol fetch lock + stale cache on HTTP 429.
+    1.0.8 - get_bars_schwab: cross-process shared_bar_cache (paper+live one fetch/symbol).
+    1.0.7 - price_history_end_utc: pre-open uses Alpaca NYSE calendar so
+              prior holiday (e.g. Memorial Day) is not used as Enddate.
+              Startup probe still retries Enddate 400.
+    1.0.6 - run_startup_schwab_token_check: retry priceHistory on Enddate 400.
+    1.0.5 - price_history_end_utc: last session close ET when not in RTH
+              (weekends); superseded by 1.0.7 holiday-aware calendar.
+    1.0.4 - STALE_BAR guard: during US equity RTH, reject priceHistory when the
+              last completed 5m bar is older than STALE_BAR_MAX_AGE_MINUTES
+              (returns empty DataFrame + WARNING). Closes DEFECT 6 / CRIT-005 path.
+    1.0.3 - get_1min_snapshot_schwab: latest 1-minute candle high/low/close
+              for profit-ratchet trail pricing (forming bar included).
     1.0.2 - CRITICAL FIX: get_bars_schwab now passes explicit
               start_datetime and end_datetime to Schwab's priceHistory
               API. Previously the function used period_type=DAY +
@@ -58,12 +73,13 @@ Changelog:
 ===============================================================
 """
 
-__version__ = "1.0.3"
+__version__ = "1.0.11"
 
 import json
 import logging
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, time, timezone, timedelta
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -87,12 +103,179 @@ BARS_TO_FETCH    = 200
 # Warn if the Schwab refresh token expires within this many days.
 TOKEN_WARN_DAYS  = 2
 
+# During regular session, last completed 5m bar must be newer than this (minutes).
+STALE_BAR_MAX_AGE_MINUTES = 20
+
+_ET = ZoneInfo("America/New_York")
+_RTH_OPEN = time(9, 30)
+_RTH_CLOSE = time(16, 0)
+
 logger = logging.getLogger("schwab_data")
 
 
 # ===============================================================
 # INTERNAL HELPERS
 # ===============================================================
+
+def is_us_equity_rth(now_utc: datetime | None = None) -> bool:
+    """
+    True during weekday US equity regular hours (9:30–16:00 ET).
+
+    Holidays are not modeled; the trader's Alpaca clock still gates entries.
+    Stale checks are skipped outside this window so off-hours fetches are unchanged.
+    """
+    now_utc = now_utc or datetime.now(timezone.utc)
+    et = now_utc.astimezone(_ET)
+    if et.weekday() >= 5:
+        return False
+    t = et.time()
+    return _RTH_OPEN <= t < _RTH_CLOSE
+
+
+def seconds_to_rth_close(now_utc: datetime | None = None) -> float | None:
+    """
+    Seconds until the regular session close, or None when the market is closed.
+
+    Prefers Alpaca ``get_clock()`` (half-day aware); falls back to 16:00 ET.
+    """
+    try:
+        from alpaca_trade_api.rest import REST
+
+        from config_loader import get_broker_config, load_settings
+
+        env = os.environ.get("TRADING_ENV", "paper").strip().lower()
+        settings = load_settings()
+        cfg = get_broker_config(settings, env)
+        api = REST(cfg["api_key"], cfg["secret_key"], cfg["base_url"])
+        clk = api.get_clock()
+        if not clk.is_open:
+            return None
+        return (clk.next_close - clk.timestamp).total_seconds()
+    except Exception as exc:
+        logger.debug("seconds_to_rth_close: Alpaca clock unavailable (%s); ET fallback.", exc)
+
+    now_utc = now_utc or datetime.now(timezone.utc)
+    if not is_us_equity_rth(now_utc):
+        return None
+    et = now_utc.astimezone(_ET)
+    close_dt = datetime.combine(et.date(), _RTH_CLOSE, tzinfo=_ET)
+    return max(0.0, (close_dt - et).total_seconds())
+
+
+def bar_age_minutes(last_bar_utc: datetime, now_utc: datetime | None = None) -> float:
+    """Minutes between last completed bar timestamp and now (UTC-aware)."""
+    now_utc = now_utc or datetime.now(timezone.utc)
+    if last_bar_utc.tzinfo is None:
+        last_bar_utc = last_bar_utc.replace(tzinfo=timezone.utc)
+    else:
+        last_bar_utc = last_bar_utc.astimezone(timezone.utc)
+    return (now_utc - last_bar_utc).total_seconds() / 60.0
+
+
+def is_stale_5m_bar(
+    last_bar_utc: datetime,
+    now_utc: datetime | None = None,
+    *,
+    max_age_minutes: float = STALE_BAR_MAX_AGE_MINUTES,
+) -> bool:
+    """
+    True when the last completed 5m bar is too old to trust for signals.
+
+    Only meaningful when combined with is_us_equity_rth(); callers may skip
+    the check when the market is closed.
+    """
+    return bar_age_minutes(last_bar_utc, now_utc) > max_age_minutes
+
+
+_calendar_cache: dict[tuple[str, str], list] = {}
+
+
+def _nyse_session_dates(start, end):
+    """NYSE session dates in [start, end] from Alpaca calendar (cached)."""
+    if isinstance(start, datetime):
+        start = start.date()
+    if isinstance(end, datetime):
+        end = end.date()
+    key = (start.isoformat(), end.isoformat())
+    if key in _calendar_cache:
+        return _calendar_cache[key]
+
+    dates: list = []
+    try:
+        from alpaca_trade_api.rest import REST
+
+        from config_loader import get_broker_config, load_settings
+
+        env = os.environ.get("TRADING_ENV", "paper").strip().lower()
+        settings = load_settings()
+        cfg = get_broker_config(settings, env)
+        api = REST(cfg["api_key"], cfg["secret_key"], cfg["base_url"])
+        sessions = api.get_calendar(start=start.isoformat(), end=end.isoformat())
+        for s in sessions:
+            raw = getattr(s, "date", s)
+            if isinstance(raw, str):
+                d = datetime.strptime(raw[:10], "%Y-%m-%d").date()
+            elif hasattr(raw, "date") and callable(raw.date):
+                d = raw.date() if not isinstance(raw, datetime) else raw.date()
+            else:
+                d = raw
+            dates.append(d)
+        dates.sort()
+    except Exception as exc:
+        logger.debug(f"Schwab: Alpaca calendar unavailable ({exc}); weekend-only fallback.")
+        d = start
+        while d <= end:
+            if d.weekday() < 5:
+                dates.append(d)
+            d += timedelta(days=1)
+
+    _calendar_cache[key] = dates
+    return dates
+
+
+def _last_nyse_session_on_or_before(day):
+    if isinstance(day, datetime):
+        day = day.date()
+    lookback = day - timedelta(days=21)
+    sessions = _nyse_session_dates(lookback, day)
+    valid = [d for d in sessions if d <= day]
+    if valid:
+        return max(valid)
+    while day.weekday() >= 5:
+        day -= timedelta(days=1)
+    return day
+
+
+def price_history_end_utc(
+    now_utc: datetime | None = None,
+    *,
+    forming_buffer: bool = False,
+) -> datetime:
+    """
+    End timestamp Schwab priceHistory accepts for the current clock.
+
+    During RTH uses now (optional +1m buffer for the forming bar). Otherwise
+    uses the most recent NYSE session close (16:00 ET), skipping holidays via
+    Alpaca calendar when settings are available.
+    """
+    now_utc = now_utc or datetime.now(timezone.utc)
+    et = now_utc.astimezone(_ET)
+
+    if et.weekday() < 5 and _RTH_OPEN <= et.time() < _RTH_CLOSE:
+        buf = timedelta(minutes=1) if forming_buffer else timedelta(0)
+        return now_utc + buf
+
+    if et.weekday() < 5 and et.time() >= _RTH_CLOSE:
+        cutoff = et.date()
+    else:
+        cutoff = et.date()
+        if et.weekday() < 5 and et.time() < _RTH_OPEN:
+            cutoff = et.date() - timedelta(days=1)
+
+    session_date = _last_nyse_session_on_or_before(cutoff)
+    close_et = datetime.combine(session_date, _RTH_CLOSE, tzinfo=_ET)
+    return close_et.astimezone(timezone.utc)
+
 
 def _get_schwab_cfg(settings: dict) -> dict:
     """
@@ -120,6 +303,10 @@ def _get_schwab_cfg(settings: dict) -> dict:
 
 
 # ===============================================================
+# Reuse authenticated clients per token file (avoid reload spam each cycle).
+_CLIENT_CACHE: dict[str, object] = {}
+
+
 # PUBLIC: build_schwab_client
 # ===============================================================
 
@@ -161,16 +348,22 @@ def build_schwab_client(settings: dict):
     secret     = cfg["app_secret"]
     callback   = cfg["callback_url"]
     token_path = cfg["token_path"]
+    cache_key = os.path.normcase(os.path.abspath(token_path))
+    cached = _CLIENT_CACHE.get(cache_key)
+    if cached is not None:
+        logger.debug("Schwab: reusing cached client (%s)", token_path)
+        return cached
 
     if os.path.exists(token_path):
-        logger.info(f"Schwab: loading token from {token_path}")
+        logger.debug("Schwab: loading token from %s", token_path)
         try:
             client = client_from_token_file(
                 token_path = token_path,
                 api_key    = client_id,
                 app_secret = secret,
             )
-            logger.info("Schwab: client authenticated from token file.")
+            logger.debug("Schwab: client authenticated from token file.")
+            _CLIENT_CACHE[cache_key] = client
             return client
         except Exception as exc:
             logger.warning(
@@ -178,17 +371,35 @@ def build_schwab_client(settings: dict):
                 "Falling back to interactive auth."
             )
 
-    # No token file — run interactive OAuth flow
-    logger.info("Schwab: no token file found — starting interactive OAuth flow.")
-    logger.info("Schwab: a browser window will open. Log in and authorise the app.")
+    logger.info("Schwab: starting interactive OAuth flow.")
+    logger.info(
+        "Schwab: a browser window will open. Log in, authorise, then complete "
+        "the 127.0.0.1:8182 redirect (accept cert warning). Waiting up to 10 min."
+    )
 
     client = easy_client(
-        api_key         = client_id,
-        app_secret      = secret,
-        callback_url    = callback,
-        token_path      = token_path,
+        api_key          = client_id,
+        app_secret       = secret,
+        callback_url     = callback,
+        token_path       = token_path,
+        callback_timeout = 600.0,
     )
-    logger.info(f"Schwab: OAuth complete. Token saved to {token_path}.")
+    logger.info("Schwab: OAuth complete. Token saved to %s.", token_path)
+    try:
+        from schwab_token_backup import validate_token_file
+
+        ok, msg = validate_token_file(token_path)
+        if not ok:
+            logger.error(f"Schwab: token file failed post-OAuth check ({msg}).")
+        else:
+            from schwab_token_backup import backup_token_encrypted
+
+            bak = backup_token_encrypted(token_path)
+            if bak:
+                logger.info(f"Schwab: token backup: {bak}")
+    except Exception as exc:
+        logger.warning(f"Schwab: post-OAuth token check skipped: {exc}")
+    _CLIENT_CACHE[cache_key] = client
     return client
 
 
@@ -257,11 +468,56 @@ def check_token_age(settings: dict) -> None:
         logger.warning(f"Schwab: could not read token file: {exc}")
 
 
+def run_startup_schwab_token_check(settings: dict) -> None:
+    """Log days-until-expiry; confirm Schwab API accepts the on-disk token."""
+    cfg = _get_schwab_cfg(settings)
+    token_path = cfg["token_path"]
+    check_token_age(settings)
+    try:
+        client = client_from_token_file(
+            token_path=token_path,
+            api_key=cfg["app_key"],
+            app_secret=cfg["app_secret"],
+        )
+        now = datetime.now(timezone.utc)
+        last_err = None
+        for day_back in range(12):
+            probe = now - timedelta(days=day_back)
+            end = price_history_end_utc(probe)
+            resp = client.get_price_history(
+                "MARA",
+                period_type=client.PriceHistory.PeriodType.DAY,
+                frequency_type=client.PriceHistory.FrequencyType.MINUTE,
+                frequency=client.PriceHistory.Frequency.EVERY_FIVE_MINUTES,
+                start_datetime=end - timedelta(days=2),
+                end_datetime=end,
+            )
+            if resp.status_code == 200:
+                logger.info("Schwab: startup API check OK (priceHistory).")
+                return
+            if resp.status_code == 400 and "Enddate" in (resp.text or ""):
+                last_err = resp.text[:120]
+                continue
+            raise RuntimeError(f"Schwab API {resp.status_code}: {resp.text[:120]}")
+        raise RuntimeError(f"Schwab token unusable: Enddate rejected after retries ({last_err})")
+    except Exception as exc:
+        logger.error(f"Schwab: startup API check failed — {exc}")
+        err = str(exc)
+        if "invalid_grant" in err or "Refresh token is invalid" in err:
+            raise RuntimeError(
+                f"Schwab token unusable: refresh token invalid, expired, or revoked "
+                f"({token_path}). Re-run OAuth on this machine (schwab_manual_auth.py) or copy a "
+                f"fresh schwab_token.json from the PC that just authenticated. "
+                f"Re-auth on one machine revokes older tokens for the same Schwab app."
+            ) from exc
+        raise RuntimeError(f"Schwab token unusable: {exc}") from exc
+
+
 # ===============================================================
 # PUBLIC: get_bars_schwab
 # ===============================================================
 
-def get_bars_schwab(client, symbol: str) -> pd.DataFrame:
+def get_bars_schwab(client, symbol: str, *, now_utc: datetime | None = None) -> pd.DataFrame:
     """
     Fetch the most recent BARS_TO_FETCH 5-minute bars for symbol.
 
@@ -305,55 +561,138 @@ def get_bars_schwab(client, symbol: str) -> pd.DataFrame:
     -------
     pd.DataFrame or empty DataFrame on error.
     """
+    from shared_bar_cache import (
+        get_stale_cached_bars,
+        load_bars_through_cache,
+        log_429_once,
+    )
+
+    def _fetch_from_schwab() -> pd.DataFrame:
+        try:
+            clk = now_utc if now_utc is not None else datetime.now(timezone.utc)
+            end_dt = price_history_end_utc(clk, forming_buffer=True)
+            start_dt = end_dt - timedelta(days=10)
+
+            resp = client.get_price_history(
+                symbol=symbol,
+                period_type=client.PriceHistory.PeriodType.DAY,
+                frequency_type=client.PriceHistory.FrequencyType.MINUTE,
+                frequency=client.PriceHistory.Frequency.EVERY_FIVE_MINUTES,
+                start_datetime=start_dt,
+                end_datetime=end_dt,
+                need_extended_hours_data=False,
+            )
+
+            if resp.status_code == 429:
+                stale = get_stale_cached_bars(symbol)
+                if stale is not None:
+                    logger.debug(
+                        f"Schwab 429 {symbol}; using stale shared cache "
+                        f"(last={stale.index[-1]})"
+                    )
+                    return stale
+                log_429_once(symbol, 429, resp.text or "")
+                return pd.DataFrame()
+
+            if resp.status_code != 200:
+                logger.error(
+                    f"Schwab priceHistory HTTP {resp.status_code} for {symbol}: "
+                    f"{resp.text}"
+                )
+                stale = get_stale_cached_bars(symbol)
+                return stale if stale is not None else pd.DataFrame()
+
+            data = resp.json()
+            candles = data.get("candles", [])
+
+            if not candles:
+                logger.warning(f"Schwab: no candles returned for {symbol}.")
+                return pd.DataFrame()
+
+            df = pd.DataFrame(candles)
+            df["datetime"] = pd.to_datetime(df["datetime"], unit="ms", utc=True)
+            df = df.set_index("datetime").sort_index()
+            df = df[["open", "high", "low", "close", "volume"]]
+            df = _drop_incomplete_latest_bar(df, clk)
+
+            if not df.empty and is_us_equity_rth(clk):
+                last_ts = df.index[-1]
+                last_dt = (
+                    last_ts.to_pydatetime()
+                    if hasattr(last_ts, "to_pydatetime")
+                    else last_ts
+                )
+                if is_stale_5m_bar(last_dt, clk):
+                    age = bar_age_minutes(last_dt, clk)
+                    logger.warning(
+                        f"Schwab: STALE_BAR {symbol} — last completed 5m bar "
+                        f"{last_dt.isoformat()} age={age:.1f}m "
+                        f"(max {STALE_BAR_MAX_AGE_MINUTES}m during RTH); "
+                        f"returning no bars."
+                    )
+                    return pd.DataFrame()
+
+            if len(df) > BARS_TO_FETCH:
+                df = df.iloc[-BARS_TO_FETCH:]
+
+            logger.debug(
+                f"Schwab: {symbol} — {len(df)} bars fetched, last={df.index[-1]}"
+            )
+            return df
+
+        except Exception as exc:
+            logger.error(f"Schwab: get_bars_schwab failed for {symbol}: {exc}")
+            stale = get_stale_cached_bars(symbol)
+            return stale if stale is not None else pd.DataFrame()
+
+    return load_bars_through_cache(symbol, _fetch_from_schwab)
+
+
+def get_1min_snapshot_schwab(client, symbol: str) -> dict[str, float] | None:
+    """
+    Latest 1-minute candle for profit-ratchet trail pricing.
+
+    Unlike get_bars_schwab, the forming (incomplete) 1-minute bar is kept so
+    intra-minute highs/lows can tighten stops between 5-minute signal bars.
+    """
     try:
-        # Explicit window — see v1.0.2 changelog for rationale.
-        # Use UTC timezone-aware datetimes so schwab-py serialises them
-        # to milliseconds-since-epoch correctly.
-        now_utc        = datetime.now(timezone.utc)
-        start_dt       = now_utc - timedelta(days=10)
-        end_dt         = now_utc + timedelta(minutes=1)
+        now_utc = datetime.now(timezone.utc)
+        start_dt = now_utc - timedelta(days=1)
+        end_dt = now_utc + timedelta(minutes=1)
 
         resp = client.get_price_history(
-            symbol                   = symbol,
-            period_type              = client.PriceHistory.PeriodType.DAY,
-            frequency_type           = client.PriceHistory.FrequencyType.MINUTE,
-            frequency                = client.PriceHistory.Frequency.EVERY_FIVE_MINUTES,
-            start_datetime           = start_dt,
-            end_datetime             = end_dt,
-            need_extended_hours_data = False,
+            symbol=symbol,
+            period_type=client.PriceHistory.PeriodType.DAY,
+            frequency_type=client.PriceHistory.FrequencyType.MINUTE,
+            frequency=client.PriceHistory.Frequency.EVERY_MINUTE,
+            start_datetime=start_dt,
+            end_datetime=end_dt,
+            need_extended_hours_data=False,
         )
 
         if resp.status_code != 200:
-            logger.error(
-                f"Schwab priceHistory HTTP {resp.status_code} for {symbol}: {resp.text}"
+            logger.debug(
+                f"Schwab 1m snapshot HTTP {resp.status_code} for {symbol}: {resp.text}"
             )
-            return pd.DataFrame()
+            return None
 
-        data   = resp.json()
-        candles = data.get("candles", [])
-
+        candles = resp.json().get("candles", [])
         if not candles:
-            logger.warning(f"Schwab: no candles returned for {symbol}.")
-            return pd.DataFrame()
+            return None
 
         df = pd.DataFrame(candles)
-
-        # Schwab returns datetime in milliseconds epoch UTC
         df["datetime"] = pd.to_datetime(df["datetime"], unit="ms", utc=True)
         df = df.set_index("datetime").sort_index()
-        df = df[["open", "high", "low", "close", "volume"]]
-        df = _drop_incomplete_latest_bar(df, now_utc)
-
-        # Trim to BARS_TO_FETCH most recent bars
-        if len(df) > BARS_TO_FETCH:
-            df = df.iloc[-BARS_TO_FETCH:]
-
-        logger.debug(f"Schwab: {symbol} — {len(df)} bars fetched, last={df.index[-1]}")
-        return df
+        row = df.iloc[-1]
+        return {
+            "high": float(row["high"]),
+            "low": float(row["low"]),
+            "close": float(row["close"]),
+        }
 
     except Exception as exc:
-        logger.error(f"Schwab: get_bars_schwab failed for {symbol}: {exc}")
-        return pd.DataFrame()
+        logger.debug(f"Schwab: get_1min_snapshot_schwab failed for {symbol}: {exc}")
+        return None
 
 
 def _drop_incomplete_latest_bar(df: pd.DataFrame, now_utc: datetime | None = None) -> pd.DataFrame:

@@ -1,0 +1,59 @@
+---
+description: Ken session cheat sheet — @ at chat start or Mondays (lane, gates, prompts)
+alwaysApply: false
+---
+
+# Ken session cheat sheet
+
+## Start every trading chat with
+
+```text
+Lane: paper | live | both-readonly
+Task: [one sentence]
+Do not edit Alpaca_Trader.py unless I say trading change.
+Done when: py session_review.py passes (or say which gate).
+```
+
+## Lanes
+
+| Lane | Folder | Start |
+|------|--------|--------|
+| Paper | `Strategy_Trader` | `run_trader.cmd` |
+| Live | `Strategy_Trader_Live` | `run_trader.cmd live` |
+
+Promote code: **file copy** paper → live — **no agent git** (moratorium).
+
+## Gates (before market / after edits)
+
+| Command | What it checks |
+|---------|----------------|
+| `py session_review.py` | Full suite + live `data.json` snapshot **today** |
+| `py session_review.py --quick` | Dashboard P/L contracts only |
+| `py test_suite.py` | All unit/integration (includes May-21 fixtures) |
+| `py dashboard_account_tests.py` | Dashboard only |
+
+**Deploy** only when Ken says **deploy** → `py deploy.py dashboard`
+
+## P/L truth
+
+- Dashboard session P/L = FIFO from **`activity_log`** fills (`DATA_JSON_CONTRACT.md`)
+- **Not** `closes.csv`, not `account.realized_pl_today` alone
+- Display bugs → dashboard + tests — **not** trader
+
+## Historical sessions (not session_review)
+
+| Need | Tool |
+|------|------|
+| Past fills / FIFO by day | `Documentation\Trade Analyzer\run_trade_analyzer.cmd` `--since YYYY-MM-DD` |
+| Signal → trade research | **TODO TOOL-011** Strategy Analyzer (weekend) |
+| Replay rules on bars | `Backtest/replay_today.py`, `replay_two_days.py` |
+
+`session_review.py` = **code + today's published feed** — not a full session history report.
+
+## Docs map
+
+`Documentation/README.md` · `TODO_master.md` P0/P1 · `SESSION_NOTES.md` · `AGENTS.md`
+
+## Weekend / research
+
+Read-only tools OK; **no** strategy/rule changes during control week without explicit approval.

@@ -1,0 +1,81 @@
+---
+description: HARD STOP — paper N+1 vs live N, promote gate, release notes. Existing rules are mandatory.
+alwaysApply: true
+---
+
+# Promote and release gate (Ken — mandatory)
+
+**Existing rules are not optional.** `live-lane.mdc`, `git-promote-safety.mdc`, `no-trader-changes-for-display.mdc`, `ken-defaults.mdc`, `continuous-verification.mdc` — follow all of them.
+
+## Model
+
+| Lane | Folder | Role |
+|------|--------|------|
+| Paper | `Strategy_Trader` | **N+1** — test future changes |
+| Live | `Strategy_Trader_Live` | **N** — approved production only |
+
+Paper may be ahead of live. Live must **never** receive changes except an explicit Ken-approved promote.
+
+## HARD STOP — do not proceed without Ken
+
+Stop and ask Ken before:
+
+1. **Any edit** under `Strategy_Trader_Live\` (or sibling live worktree path)
+2. **Any copy** paper → live (even “small fix” or “urgent”)
+3. **Suggesting** live restart, live deploy, or “just patch live”
+4. **Editing** `Alpaca_Trader.py` / `schwab_trader_engine.py` without Ken naming an **execution** bug and approving in chat
+5. **Deploy** (`deploy.py`, S3) unless Ken says **deploy** in that message
+
+Default workspace for agent changes: **`Strategy_Trader` (paper/main) only.**
+
+## Promote (when Ken says promote / approve live)
+
+1. Ken confirms promote in chat (exact lane: Alpaca live, Schwab, dashboard, or named files).
+2. **All promoted files together** — no partial copies (trader + watchlist + config + dashboard as one set).
+3. While git moratorium active: **named file copy only** — no `safe_promote_to_live.ps1` unless Ken closes moratorium.
+4. Ken runs pre-check / starts live — agent does **not** start live for Ken.
+
+### Alpaca lane splits (paper ≠ live — Ken authoritative)
+
+| Behavior | Paper (N+1) | Live (N) |
+|----------|-------------|----------|
+| Post-close audit | Keep process running (VM overnight) | **Exit after audit** — live is correct |
+| Quiet console (2.23.13–14) | On | May port on promote — logging only, no EOD conflict |
+
+**Do not** promote paper **2.23.12** overnight keep-alive to live. **Do** port **2.23.13/14** quiet-console helpers when Ken approves a live promote.
+
+## Release note — required before ship
+
+Every trader or dashboard change needs a release note **in the same session as the code change** — **before** you tell Ken the work is done. Ken must **never** have to ask for release notes.
+
+| Component | Write to |
+|-----------|----------|
+| Schwab engine | `Documentation/SCHWAB_TRADER_CHANGELOG.md` |
+| Alpaca engine | `VERSION` / `Changelog:` block + entry in `Documentation/SESSION_NOTES.md` |
+| Dashboard | bump `Version:` banner + changelog block + `SESSION_NOTES.md` |
+| Public site (`Web/index.html`) | `Web/RELEASE_vX.Y.Z.md` + `SESSION_NOTES.md` |
+| Promote to live | dated line in `Live/PROMOTE_CHECKLIST.md` |
+| **Golden snapshot** | `py Scripts/update_golden_copy.py alpaca\|schwab --approved` after Ken approves |
+
+Note must include: **date, version, files, what changed, why, lane (paper/live), Ken approved Y/N.**
+
+**No release note = work is not done.** Do not deploy, do not promote, do not report "fixed" or "deployed."
+
+### Agent definition of done (mandatory checklist)
+
+Before ending any turn that touched trader, dashboard, deploy, or live promote:
+
+1. **Release docs written** (paths listed above — all that apply)
+2. **`TODO_master.md` parity line** updated if versions changed
+3. **Tests run** — paste pass count or Ken log
+4. **Reply includes:** version, files touched, release-note paths, paper-only vs promoted-to-live
+
+**Never** end with "Want me to write release notes?" or "Should I update SESSION_NOTES?" — do it.
+
+After Ken-approved promote: update golden (`Scripts/update_golden_copy.py`) then `Scripts/verify_golden_copy.py all --include-live`.
+
+## If Ken reports live wrong version / wrong symbols
+
+1. **Diagnose** — read startup log, compare paper vs live VERSION
+2. **Propose** paper fix + promote plan — do **not** silently patch live
+3. **No revert** of live folder unless Ken explicitly asks

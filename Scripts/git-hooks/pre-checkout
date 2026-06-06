@@ -1,0 +1,11 @@
+#!/bin/sh
+# Blocks path/file checkout (May-2026 incident class). Branch checkout (flag=1) allowed.
+# Installed via Scripts/install_git_safety_hooks.ps1 -> core.hooksPath
+
+if [ "$3" = "0" ]; then
+  echo "GIT BLOCKED: file/path checkout is disabled in Strategy_Trader." >&2
+  echo "Use Scripts/safe_promote_to_live.ps1 for paper->live." >&2
+  exit 1
+fi
+
+exit 0

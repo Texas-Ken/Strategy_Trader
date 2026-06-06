@@ -1,0 +1,22 @@
+{
+  "engine": "alpaca",
+  "role": "paper_golden",
+  "description": "Approved Paper_Alpaca_Trader snapshot (paper N+1).",
+  "source_root": "Strategy_Trader",
+  "live_runner_root": "Strategy_Trader_Live",
+  "launcher": "Paper_Alpaca_Trader.py",
+  "active_registry": "Traders/alpaca/paper/ACTIVE.json",
+  "version_file": "Traders/alpaca/paper/ACTIVE.json",
+  "files": [
+    "Traders/alpaca/paper/ACTIVE.json",
+    "Paper_Alpaca_Trader.py",
+    "trader_registry.py",
+    "watchlist_config.py",
+    "Config/symbols_watchlist.json",
+    "Config/schwab_rejected_symbols.json"
+  ],
+  "release_notes": [
+    "Documentation/SESSION_NOTES.md",
+    "Traders/README.md"
+  ]
+}

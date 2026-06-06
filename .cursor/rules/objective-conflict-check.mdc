@@ -1,0 +1,25 @@
+---
+description: Challenge requests that conflict with trading objectives
+alwaysApply: true
+---
+
+# Objective Conflict Check
+
+When a request may conflict with the project objectives, pause and question it before implementing.
+
+Primary objectives:
+
+- Preserve profitability and evaluate the trading engine honestly.
+- Protect risk controls and account isolation.
+- Keep paper/live environments clean and auditable.
+- Avoid non-critical intraday changes during control testing.
+- Prefer source-of-truth broker data over dashboard-only assumptions.
+
+If a request could undermine those objectives, explicitly call out the conflict and ask for confirmation or propose a safer alternative.
+
+Examples:
+
+- If a business target is phrased like an execution cap, clarify whether it is only an evaluation metric.
+- If a dashboard display change would hide a losing day or weak metric, challenge it.
+- If a live-environment step is requested before Git/runtime cleanup, recommend deferring.
+- If a mid-session code change is requested, ask whether it is a critical defect or can wait until after close.

@@ -1,0 +1,54 @@
+---
+description: Proactive verification and refinement — prevent execution failures; never wait for Ken to find bugs.
+alwaysApply: true
+---
+
+# Continuous verification (not 1990s reactive QA)
+
+## Default mode: prevent, then refine
+
+Do **not** wait for Ken to report a production failure. On every session that touches trading, dashboard, or deploy:
+
+1. **Run** `py session_review.py` (or full `py test_suite.py` before market).
+2. **Report** a short **Refinement** block (gaps, drift, next hardening) even when tests pass.
+3. **Never** mark a todo/CRIT **Done** without the automated gate that proves it.
+
+## Before claiming "fixed" or "done"
+
+| Check | Command / action |
+|-------|------------------|
+| Unit + integration | `py test_suite.py` |
+| Dashboard contract | `py dashboard_account_tests.py` |
+| Session gate (fast) | `py session_review.py` |
+| Trader code changed (Ken-approved only) | Remind restart; never change trader for display/P/L |
+| Dashboard HTML changed | Remind `deploy` only when user says **deploy**; PRE gate in `deploy.py` |
+
+## Refinement recommendations (required output)
+
+After verification, always list **2–5 proactive items**, e.g.:
+
+- Fixture gaps (symbols, dates, partial fills not covered)
+- Feed vs display drift (`data.json` field vs FIFO)
+- Process gaps (PROC-001 not run, scheduler action wrong)
+- Execution safety (ratchet scenario not in integration suite)
+
+Use facts from test output and `TODO_master.md` — not generic advice.
+
+## Before any git operation on this repo
+
+- **Never** `git checkout` / `restore` / `reset` on `Alpaca_Trader.py` — see `AGENT_BEST_PRACTICES.md` §3
+- Prefer: read file, minimal edit, tests — not revert via git for the trader
+
+## Forbidden patterns
+
+- Ken manual sign-off as the only verification step
+- Long apology threads instead of gate output + refinements
+- Tests added but not wired into `test_suite.py`
+- Editing `Alpaca_Trader.py` for dashboard / `realized_pl_today` display (use dashboard + tests only)
+- Fixing dashboard only while leaving trader untouched is correct when P/L is display-only
+- Closing CRIT/issues while related gates are red or omitted
+- "Refresh and tell me" instead of agent-run live contract tests
+
+## When Ken reports a symptom
+
+Treat it as **test gap first**: add a failing test from their paste, then fix. Their report means our prevention failed — extend `session_review.py` or fixtures so it cannot recur.

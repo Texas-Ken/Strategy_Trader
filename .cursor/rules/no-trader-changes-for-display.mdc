@@ -1,0 +1,38 @@
+---
+description: Never modify Alpaca_Trader.py for dashboard, P/L display, or data.json cosmetic issues.
+alwaysApply: true
+---
+
+# Do not touch the trader for display bugs
+
+## Hard rule
+
+**Do not edit `Alpaca_Trader.py`** for:
+
+- Dashboard balance / activity log display
+- `realized_pl_today` vs FIFO mismatch
+- `data.json` fields that the dashboard can compute from `activity_log`
+
+Fix **dashboard** (`Dashboard/strategy_trader_dashboard.html`) and **contract tests** (`dashboard_account_contract.py`, `dashboard_account_tests.py`) only.
+
+## Trader changes only when
+
+- Ken explicitly approves a **trading / execution** change, OR
+- Real bug in orders, ratchet, brackets, EOD/SOD, sizing, broker API — with minimal diff and tests.
+
+## Verification
+
+- `py session_review.py` / `dashboard_account_tests.py` — not trader edits for P/L truth on screen.
+- If `account.realized_pl_today` in live JSON disagrees with dashboard FIFO, document as **known feed field**; do not patch trader to match UI.
+
+## Git — forbidden without Ken
+
+**Never** run `git checkout`, `git restore`, or `git reset` on `Alpaca_Trader.py`. Git baseline is **v2.13.9**; production is **v2.22.x** uncommitted. Checkout **destroys** the live engine file.
+
+## Recovery
+
+1. Cursor local history: `%APPDATA%\Cursor\User\History\` (search `entries.json` for this file path)
+2. OneDrive Version history
+3. Confirm `VERSION` and size (~145 KB) before trader restart
+
+Full list: `Documentation/AGENT_BEST_PRACTICES.md`

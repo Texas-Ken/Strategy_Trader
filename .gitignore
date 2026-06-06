@@ -8,6 +8,11 @@ env/
 ENV/
 
 # Local configuration and secrets
+vm_env.cmd
+aws_credentials.cmd
+**/aws_credentials.cmd
+*.pem
+private/
 .env
 .env.*
 !.env.example
@@ -30,6 +35,10 @@ fills.csv
 positions.csv
 daily_goal_state.json
 
+# Hermes runtime exports (regenerate with py hermes_ledger.py)
+Hermes/ledger/
+Hermes/reviews/
+
 # Logs and process output
 *.log
 logs/
@@ -44,6 +53,10 @@ Backtest/*candidate*.xlsx
 
 # Local recovery, archives, and copied experiments
 Recovery/
+Temp/vm_key_bundle/
+Temp/VM_KEY_BUNDLE.zip
+Temp/StrategyTrader-VM-COMPLETE.zip
+Temp/vm_complete_staging/
 Archive/pre_v2_12_4_trade_logs/
 GrokDeploy/
 Alpaca_Trader_broken.py
@@ -55,6 +68,7 @@ W-8Ben_Alpaca.pdf
 Alpaca/*.pdf
 Future Conideration/
 Future Consideration/
+Archive/Future_Consideration/
 
 # OS and editor noise
 .DS_Store

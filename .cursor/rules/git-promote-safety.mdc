@@ -1,0 +1,35 @@
+---
+description: Agent git moratorium — no git until a solution prevents production loss (FIND-001)
+alwaysApply: true
+---
+
+# Agent git moratorium (Ken 2026-05-23)
+
+## Policy
+
+**Do not run any git command** in Strategy_Trader or Strategy_Trader_Live until Ken marks a **solution** that prevents agent-caused production loss (2026-05-21: **Cursor** ran `git checkout`, reverted `Alpaca_Trader.py` disk **v2.22.x** to HEAD **v2.13.x**).
+
+This is **not** “promote on hold.” No agent git until **solutioned** (Ken 2026-05-23). Ken may still use git manually.
+
+## Forbidden for the agent (all git)
+
+Including but not limited to: `checkout`, `restore`, `reset`, `merge`, `rebase`, `commit`, `push`, `pull`, `branch`, `stash`, `cherry-pick`, and “sync live via git.”
+
+**Exception:** Only if Ken gives an **exact** command in the same message (e.g. read-only `git log -1`). Never improvise git to “help.”
+
+## Paper → live code moves (while moratorium is on)
+
+- **Allowed when Ken asks:** copy named files paper → `Strategy_Trader_Live`, restart trader, `deploy.py` + S3/version checks per `live-lane.mdc`.
+- **Not allowed:** `Scripts\safe_promote_to_live.ps1`, merge `main`→`live`, or any git-based promote — even if hooks exist.
+
+## If asked “promote?” / “is git safe?”
+
+Answer: **No — agent git moratorium.** Do not suggest running safe_promote or commit until Ken closes the moratorium.
+
+## Doc
+
+`Live/GIT_AGENT_MORATORIUM.md` — FIND-001, incident **2026-05-21**, moratorium **2026-05-23**.
+
+## Reference (when moratorium ends)
+
+`Live/SAFE_GIT_PROMOTE.md`, `Scripts/safe_promote_to_live.ps1` — inactive until Ken approves a solution.

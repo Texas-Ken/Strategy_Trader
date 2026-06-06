@@ -1,0 +1,26 @@
+{
+  "engine": "schwab",
+  "role": "paper_golden",
+  "description": "Approved Live_Schwab_Trader / Paper_Schwab_Trader snapshots.",
+  "source_root": "Strategy_Trader",
+  "launcher_live": "Live_Schwab_Trader.py",
+  "launcher_paper": "Paper_Schwab_Trader.py",
+  "active_registry_live": "Traders/schwab/live/ACTIVE.json",
+  "active_registry_paper": "Traders/schwab/paper/ACTIVE.json",
+  "files": [
+    "Traders/schwab/live/ACTIVE.json",
+    "Traders/schwab/paper/ACTIVE.json",
+    "Live_Schwab_Trader.py",
+    "Paper_Schwab_Trader.py",
+    "schwab_trader_engine.py",
+    "Scripts/run_schwab_trader.py",
+    "trader_registry.py",
+    "watchlist_config.py",
+    "Config/symbols_watchlist.json",
+    "Config/schwab_rejected_symbols.json"
+  ],
+  "release_notes": [
+    "Documentation/SCHWAB_TRADER_CHANGELOG.md",
+    "Documentation/SESSION_NOTES.md"
+  ]
+}
