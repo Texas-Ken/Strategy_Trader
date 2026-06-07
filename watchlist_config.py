@@ -1,7 +1,8 @@
 """
 Shared 12-slot symbol watchlist (Schwab + Alpaca live alignment).
 
-Config: Config/symbols_watchlist.json (override path: SYMBOLS_WATCHLIST_PATH).
+Config: Config/symbols_watchlist.json (Schwab default; override: SYMBOLS_WATCHLIST_PATH).
+Alpaca paper/live start scripts set SYMBOLS_WATCHLIST_PATH to Config/symbols_watchlist_alpaca.json.
 
 Optional per-symbol profile (merged over profile_defaults):
   pattern    — value_zone | trend_only (skip zone gate)

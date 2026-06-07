@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "slots": 12,
+  "description": "Alpaca lane — Green+Blue+Yellow blend (top 3 shorts + 9 longs). Schwab uses symbols_watchlist.json.",
+  "activity_include": [],
+  "profile_defaults": {
+    "pattern": "value_zone",
+    "zone_mode": "prior_close",
+    "zone_pct": 0.015,
+    "rsi_lo": 50,
+    "rsi_hi": 70,
+    "tags": []
+  },
+  "symbols": [
+    {
+      "symbol": "BIRD",
+      "weight": 5,
+      "label": "Allbirds",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-short", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "PTON",
+      "weight": 5,
+      "label": "Peloton Interactive",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-short", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "CHPT",
+      "weight": 5,
+      "label": "ChargePoint Holdings",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-short", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "HIMS",
+      "weight": 5,
+      "label": "Hims & Hers Health",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "TWAV",
+      "weight": 5,
+      "label": "TWave",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "sub-2-watch"]
+      }
+    },
+    {
+      "symbol": "MRAM",
+      "weight": 5,
+      "label": "Everspin Technologies",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "DKNG",
+      "weight": 5,
+      "label": "DraftKings",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "LASE",
+      "weight": 5,
+      "label": "Laser Photonics",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long"]
+      }
+    },
+    {
+      "symbol": "LYFT",
+      "weight": 5,
+      "label": "Lyft",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "HOOD",
+      "weight": 5,
+      "label": "Robinhood Markets",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "U",
+      "weight": 5,
+      "label": "Unity Software",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    },
+    {
+      "symbol": "AFRM",
+      "weight": 5,
+      "label": "Affirm Holdings",
+      "profile": {
+        "zone_mode": "prior_close",
+        "zone_pct": 0.015,
+        "tags": ["blend-long", "backtest-top"]
+      }
+    }
+  ]
+}

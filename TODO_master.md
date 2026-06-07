@@ -2,7 +2,7 @@
 
 **Single source of truth** for all project todos.
 
-**Last updated:** 2026-06-05 (PLAT-WATCHLIST-001 weekend; STRAT-RESIST-002; STRAT-RESIST-001 Alpaca **v2.27.3**)
+**Last updated:** 2026-06-07 (next-week block: blend watchlist git + ops)
 
 **Supersedes:** `1_List_May_15.txt`, `1_List_May_15_v4.txt`,
 `Documentation/strategy_trader_todo.txt`, todo block in `Documentation/SESSION_NOTES.md`,
@@ -14,19 +14,19 @@ Legacy copies → `Archive/TODO_legacy/`. Other inactive files → `Archive/READ
 
 ---
 
-## MAJOR RISK — GIT / agent (P0 — moratorium)
+## MAJOR RISK — GIT / agent (P0 — moratorium **LIFTED 2026-06-06**)
 
-**Status:** **OPEN — agent must not use git** until a solution prevents repeat of FIND-001 (May 2026 checkout wiped disk trader vs HEAD).
+**Status:** **CLOSED** — Ken lifted moratorium. Agent git allowed with mandatory safeguards (FIND-001).
 
-| Risk | Impact | Current mitigation |
-|------|--------|-------------------|
-| Agent runs git | Revert or lose **v2.22.x** production engine | **Moratorium** — `.cursor/rules/git-promote-safety.mdc` |
-| Uncommitted `main` (disk **v2.22.x**, HEAD **v2.13.x**) | Checkout overwrites disk | Ken manual only; agent: **no git** |
-| Need paper → live code | Wrong lane / version drift | **File copy + restart** when Ken asks; not git promote |
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Path checkout on trader | Wipe disk engine vs HEAD | Hooks + rules forbid; versioned `ACTIVE.json` layout |
+| Uncommitted promote | Loss on merge/checkout | `safe_promote_to_live.ps1` blocks dirty tree |
+| Paper → live drift | Wrong lane / version | `promote_alpaca_to_live.py --approved` + `PROMOTE_CHECKLIST.md` |
 
-**Zero-risk git promote (G0–G6, `safe_promote_to_live.ps1`):** **not in use** — not solutioned for agent safety. Ken may use git manually.
+**Promote paths:** `Scripts/safe_promote_to_live.ps1` (git) · `Scripts/promote_alpaca_to_live.py --approved` (live engine copy).
 
-**Refs:** `Live/GIT_AGENT_MORATORIUM.md` (issue **2026-05-21**, moratorium **2026-05-23**); `Live/SAFE_GIT_PROMOTE.md` when lifted.
+**Refs:** `Live/GIT_AGENT_MORATORIUM.md`, `Live/SAFE_GIT_PROMOTE.md`, `.cursor/rules/git-promote-safety.mdc`.
 
 ---
 
@@ -52,7 +52,7 @@ Legacy copies → `Archive/TODO_legacy/`. Other inactive files → `Archive/READ
 - [ ] **PROC-AGENT-002** — **Live copy gate:** before any live start — log must show target `VERSION`, lane `TRADING_ENV=live`, path `Strategy_Trader_Live\`; agent prints checklist, Ken confirms
 - [ ] **PROC-AGENT-003** — **No false “fixed”:** any P/L/feed claim = paste `activity_log` FIFO or broker table for date/lane
 - [ ] **PROC-AGENT-004** — **Ops moratorium:** no new `Scripts/*` launcher/guard/hotfix without Ken exact ask (`CLOSED_ISSUES_2026-05-26.md`)
-- [ ] **PROC-AGENT-005** — **Lift git moratorium only when** Ken solution signed — until then file copy only
+- [x] **PROC-AGENT-005** — **Git moratorium lifted** Ken **2026-06-06** — `git-promote-safety.mdc`, golden, `safe_promote_to_live.ps1` ACTIVE.json gate
 
 ### Open — Ken decisions (P0)
 
@@ -298,7 +298,7 @@ Buys are **not** subtracted twice: cash leaves on fill; **Open Position** is mar
 2. [x] **Paper dashboard** — **v2.0.107** deployed (PM: BP, gates, layout)
 3. [x] **Live smoke** — `run_trader.cmd live` + live-dashboard **v2.0.75** verified
 4. [ ] **Paper Go/No-Go** — written sign-off in `Live\GO_LIVE_NEXT_BUSINESS_DAY.md` (if not already filed)
-5. [ ] **Git promote** — **BLOCKED under MAJOR RISK — GIT** until G0–G6 PASS; then commit `main` + `Scripts/safe_promote_to_live.ps1` only
+5. [x] **Git promote** — moratorium lifted **2026-06-06**; use `safe_promote_to_live.ps1` + `promote_alpaca_to_live.py --approved` per `git-promote-safety.mdc`
 
 - [x] **Pre-open:** Schwab token re-auth — **restored 2026-05-23** (`schwab_token.json` 808 B, `refresh_token`, MARA **200**; `easy_client` after renaming bad 181 B file). Expires ~**2026-05-30** UTC (7-day refresh).
 - [ ] **Next 2 days:** monitoring — scheduler + dashboard vs Alpaca paper; **no deploy/code** unless Ken says so
@@ -645,6 +645,19 @@ Context: hibernate off ✓; sleep never ✓; trader still **exits** on uncaught 
 - [x] **WEB-002** Public site **v1.0.5** — hero/lede, May 23 session note, dual paper+live scorecard, tick feed (Enforced / Pos Closed), timeline/rail; mockup `Web/index_v1.0.5_mockup.html` + audit `Web/SITE_v1.0.5_AUDIT.md`. **Done 2026-05-23:** `py deploy.py index` → https://sweetstrategytrader.com/ **v1.0.5** verified (invalidation `I4DBRTIO53T9FR6FZ45VNRMOA5`, md5 match). Production `Web/index.html`; mockup retained for local preview.
 - [x] **WEB-003** Public site **v1.0.6** + paper dashboard **v2.0.135** — ~$1k framework display (ignore WQA broker-scale feed); trader unchanged. **Done 2026-06-06:** `py deploy.py dashboard` + `py deploy.py index`; `Web/RELEASE_v1.0.6.md`; `SESSION_NOTES.md` 2026-06-06 block.
 
+### Next week — 2026-06-09 (Ken)
+
+**Context (2026-06-07):** Alpaca live running **blend** watchlist locally (`symbols_watchlist_alpaca.json` + `Start_trader.cmd` env). Schwab unchanged on **live group** (`symbols_watchlist.json`). Changes are **local only** — not yet on `live` branch / GitHub.
+
+- [ ] **WATCHLIST-GIT-001** **Commit split watchlists to git** — `Config/symbols_watchlist_alpaca.json` (blend 12) + `Start_trader.cmd` env in **both** `Strategy_Trader` (main) and `Strategy_Trader_Live` (live branch). Schwab keeps default `symbols_watchlist.json`. Gate: restart live Alpaca → blend symbols in log.
+- [ ] **WATCHLIST-GIT-002** **Promote watchlist to live branch** — after Ken review: commit on main → `safe_promote_to_live.ps1` (or merge to `live`) so VM/paper and PC/live stay aligned; no hand-edits lost on next promote.
+- [ ] **BLEND-OPS-001** **Blend short reality check** — 3 short picks (BIRD, PTON, CHPT): Alpaca live marks **BIRD, CHPT** not shortable (SELL = exit long only). Decide: keep for long signals, swap symbols, or paper-only shorts.
+- [ ] **BLEND-OPS-002** **TWAV sub-$2** — on blend list (~$1.68); Schwab OK, below Finviz ≥$2 screen. Ken: keep, drop, or scan-only.
+- [ ] **PROC-001** **Likelihood % + blocker pill UX** — review held vs flat cards after RTH; sign-off before any engine/dashboard code (`SESSION_NOTES` 2026-06-06).
+- [ ] **EXPOSURE-LIMIT-001** **Exposure limit policy** — BKU in numerator? 40% vs 80–100% cash account; engine vs dashboard-only; Ken sign-off before code.
+- [ ] **SCHWAB-DASH-001** **Schwab dashboard revert?** — v1.4.3 / publish v1.2.1 decision (Ken: revert only if approved; no drive-by mods).
+- [ ] **PROMOTE-001** **Paper → live engine** — paper **v2.23.25** vs live **v2.23.15**; Ken approve → `promote_alpaca_to_live.py --approved` when ready (separate from watchlist commit).
+
 ### Verify still fixed
 - [x] **TECH-012** Schwab STALE_BAR guard (`schwab_data` v1.0.4) — **Done 2026-05-24**
 - [x] **DEFECT 6** Stale Schwab bar detection in logs — **Done 2026-05-24:** `schwab_data` v1.0.4 warns `STALE_BAR`, returns empty → `NO_DATA`
@@ -662,7 +675,7 @@ Context: hibernate off ✓; sleep never ✓; trader still **exits** on uncaught 
 - [ ] **SCALE-006** `data.json` vs `live-data.json`; PAPER vs LIVE UI
 - [x] **SCALE-007** Schwab vs Alpaca boundaries documented (`DATA_JSON_CONTRACT.md`, `VERIFY_FIRST.md`)
 - [ ] **SCALE-008** Schwab token / stale-bar in checklist — add **STALE_BAR** log line to pre-market checklist after first RTH verify
-- [ ] **SCALE-009** Environment-specific watchlists
+- [ ] **SCALE-009** Environment-specific watchlists — **partial 2026-06-07:** Alpaca blend vs Schwab live via `SYMBOLS_WATCHLIST_PATH`; finish **WATCHLIST-GIT-001/002** (commit + promote)
 - [ ] **SCALE-010** Separate PAPER vs LIVE terminals
 - [ ] **SCALE-012** Separate paper vs live logs
 - [ ] Review `Archive/Future_Consideration/Go Live/` before live split
@@ -684,7 +697,7 @@ Context: hibernate off ✓; sleep never ✓; trader still **exits** on uncaught 
 
 ## Weekend (2026-05-30/31) + Monday (2026-06-01)
 
-**Context:** Alpaca/FINRA **PDT retires 2026-06-04**; live has **no fills until ~June 2**. Append-only; **no agent git** (moratorium). Paper lane = AWS VM unit-test host.
+**Context:** Alpaca/FINRA **PDT retires 2026-06-04**; live has **no fills until ~June 2**. Append-only. Paper lane = AWS VM unit-test host. Git: moratorium lifted — see `git-promote-safety.mdc`.
 
 ### Saturday/Sunday — paper symbol reselection
 - [ ] **WKND-SYM-001** **Reselect PAPER symbols** from weekend screen/backtest. Current set: **UPXI, RDW, SOBR, RXT, NOK, ASST, PIII, MARA, AM** (MARA/AM added for **parity** — reselect on merit). On change, update in **both** lanes (if keeping parity):
