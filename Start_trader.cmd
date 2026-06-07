@@ -88,6 +88,7 @@ set "TRADING_ENV=paper"
 set "TRADING_SETTINGS_DIR=%TRADING_ROOT%\paper"
 set "DASHBOARD_S3_KEY=data.json"
 set "ALPACA_STRATEGY_OFFSET=98985.32"
+set "SYMBOLS_WATCHLIST_PATH=%CD%\Config\symbols_watchlist_alpaca.json"
 title PAPER - Strategy Trader
 goto :run
 
@@ -97,6 +98,7 @@ set "TRADING_SETTINGS_DIR=%TRADING_ROOT%\paper"
 set "DASHBOARD_S3_KEY=data.json"
 set "PAPER_FRAMEWORK_RESET=1"
 set "ALPACA_STRATEGY_OFFSET="
+set "SYMBOLS_WATCHLIST_PATH=%CD%\Config\symbols_watchlist_alpaca.json"
 title PAPER RESET - Strategy Trader
 echo.
 echo ===============================================================
@@ -110,6 +112,7 @@ set "TRADING_ENV=live"
 set "TRADING_SETTINGS_DIR=%TRADING_ROOT%\live"
 set "DASHBOARD_S3_KEY=live-data.json"
 set "ALPACA_STRATEGY_OFFSET=0"
+set "SYMBOLS_WATCHLIST_PATH=%CD%\Config\symbols_watchlist_alpaca.json"
 title LIVE REAL MONEY - Strategy Trader
 goto :run
 
