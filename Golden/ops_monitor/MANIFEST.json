@@ -1,0 +1,14 @@
+{
+  "name": "ops_monitor",
+  "component": "Dashboard/trader-ops-monitor.html",
+  "version": "2.7.165",
+  "version_file": "Dashboard/trader-ops-monitor.html",
+  "version_pattern": "HTML_VERSION",
+  "source_root": "paper",
+  "captured_at_utc": "2026-08-02T22:22:54Z",
+  "note": "Ken 2026-08-02 loss-prevention snapshot Ops v2.7.165 + publish script",
+  "files": [
+    "Dashboard/trader-ops-monitor.html",
+    "Scripts/trader_ops_monitor_publish.py"
+  ]
+}

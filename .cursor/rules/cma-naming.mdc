@@ -1,0 +1,20 @@
+---
+description: Operator product name is CMA — never call dashboards/feeds/consoles "BAR dashboards"
+alwaysApply: true
+---
+
+# CMA naming (Ken — standing)
+
+**Product / operator language = CMA.** There are no "BAR dashboards."
+
+| Say (chat, release notes, Ken) | Code-only OK |
+|---|---|
+| Schwab 038 CMA, 418 CMA, Alpaca 871 CMA, Paper CMA | `*_bar_engine.py`, `BAR_*` env, `bar_console_health`, Desktop `.lnk` internal paths |
+| CMA feed / CMA dashboard | JSON keys / S3 filenames that still say `alpaca-arc-live` historically |
+
+## Hard rules
+
+1. In chat and logs Ken reads: **CMA**, not "BAR dashboard / BAR feed / BAR trader" as the product name.
+2. Do **not** ask Ken to clarify CMA vs BAR — already decided.
+3. When fixing publish/log strings, prefer `Alpaca 871 CMA feed` over `Alpaca BAR dashboard`.
+4. Internal module names (`bar_*`) may stay; operator-facing text must say CMA.

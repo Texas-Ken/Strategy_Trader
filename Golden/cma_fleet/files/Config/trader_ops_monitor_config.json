@@ -1,0 +1,174 @@
+{
+  "daily_board_date_et": "2026-07-13",
+  "business_lane_ids": [
+    "schwab_038_ema9",
+    "schwab_418_ema9",
+    "alpaca_arc_live"
+  ],
+  "business_labels": {
+    "schwab_038_ema9": "038 CMA \u00b7 MA10_80",
+    "schwab_418_ema9": "418 CMA \u00b7 MA8_90",
+    "alpaca_arc_live": "Alpaca CMA \u00b7 MA9_80"
+  },
+  "analyzer": {
+    "trade_expected_01s": 30,
+    "data_expected_01s": 60
+  },
+  "latest_fixes_sprint_start_et": "2026-07-27",
+  "latest_fixes_sprint": [
+    {
+      "date": "2026-08-02",
+      "lane": "Ops",
+      "kind": "deploy",
+      "summary": "DEPLOY Operation Monitor v2.7.143 \u2014 card shuffle (Likelihood T2 / Session / BP+Cost T3) + golden ops_monitor."
+    },
+    {
+      "date": "2026-08-02",
+      "lane": "Ops",
+      "kind": "deploy",
+      "summary": "DEPLOY bar-fleet dashboards \u2014 metrics_start 2026-08-03 (418/038/871/Paper HTML)."
+    },
+    {
+      "date": "2026-08-02",
+      "lane": "CMA",
+      "kind": "fix",
+      "summary": "Package C' on all CMA traders; scoreboard 418 only; eod_overrides unpark 038/871."
+    },
+    {
+      "date": "2026-08-02",
+      "lane": "CMA + Ops",
+      "kind": "fix",
+      "summary": "P/L metrics_start -> 2026-08-03; engines re-read metrics_start_raw() each publish."
+    },
+    {
+      "date": "2026-07-28",
+      "lane": "CMA fleet",
+      "kind": "fix",
+      "summary": "ISSUE-28-02: 2-loss day-block missed IONZ - flat wipe/stale Sold=Open reset streak; flat leaves streak; infer exit from stop/TP."
+    },
+    {
+      "date": "2026-07-28",
+      "lane": "CMA + Paper",
+      "kind": "fix",
+      "summary": "ISSUE-28-01: BAR max_trade_loss_dollars $0.50 (was $1); qty cap 10 w/ $0.05/sh room; fleet restart ~10:50 CT."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "BAR fleet",
+      "kind": "fix",
+      "summary": "ISSUE-27-11: Stale WT/cmd after agent restart - closeOnExit=always + cmd /c; restart_bar_lanes.py path."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "Schwab CMA",
+      "kind": "fix",
+      "summary": "ISSUE-27-10: No partial under lock when bid blocks; market TP while UPL>=lock (IONZ $0 fill)."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA + Paper",
+      "kind": "fix",
+      "summary": "ISSUE-27-09: Arm/lock $0.25; Alpaca mark-blocked -> market TP; no $1 OCO restore once armed (CLOV)."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "Schwab CMA",
+      "kind": "fix",
+      "summary": "ISSUE-27-08: Refuse underwater partial lock (PSNL -$0.54); market TP if working stop still below entry."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "418 Desktop",
+      "kind": "fix",
+      "summary": "ISSUE-27-07: 418 Desktop t-not-recognized - LF-only .cmd; rewrite ASCII CRLF (418 + 871 launch chain)."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA dash",
+      "kind": "deploy",
+      "summary": "ISSUE-27-06: Entry-gate pipeline pills Cross/Form/5s/Send; feed ma_gap+entry_gates; CDN 871 1.0.34 / 038 1.0.42 / 418 1.2.29."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA fleet",
+      "kind": "fix",
+      "summary": "ISSUE-27-05: Startup Symbols A-Z via trader_startup_banner 1.0.4."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "BAR fleet",
+      "kind": "ops",
+      "summary": "ISSUE-27-04: Agent must not start live traders - Desktop shortcuts only; cleared agent-started engines."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA + Ops",
+      "kind": "deploy",
+      "summary": "ISSUE-27-03: Fleet up + CDN Total P/L metrics_start_et 2026-07-27; dash 871 1.0.33 / 038 1.0.41 / 418 1.2.28."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA + Ops",
+      "kind": "deploy",
+      "summary": "ISSUE-27-02: P/L metrics_start -> 2026-07-27 (configs/cmds/feeds); ops sprint start 2026-07-27."
+    },
+    {
+      "date": "2026-07-27",
+      "lane": "CMA dash",
+      "kind": "deploy",
+      "summary": "ISSUE-27-01: Live 8-symbol book UI - REPL QTTB CLOV PSNL NEO COMP MARA IONZ."
+    }
+  ],
+  "release_notes_current": true,
+  "verification": {
+    "unit_tests_last_pass": "2026-07-21",
+    "post_deploy_last_pass": "2026-07-21",
+    "monitor_smoke_last_pass": "2026-07-17",
+    "release_notes_verified": "2026-07-21",
+    "last_unit_test_run": "2026-07-21T15:39:00Z",
+    "last_smoke_run": "2026-07-17T20:00:00Z"
+  },
+  "open_issues": [
+    {
+      "id": "ISSUE-20260702-01",
+      "severity": "medium",
+      "title": "S3 legacy 418 URLs / dual-publish residue \u2014 adjudicate cleanup"
+    },
+    {
+      "id": "ISSUE-20260706-01",
+      "severity": "high",
+      "title": "038 BAR profit protection missed 418-only watchlist \u2014 restart 038/418 after fix"
+    },
+    {
+      "id": "ISSUE-20260706-02",
+      "severity": "medium",
+      "title": "Schwab floor exit / sync_loss_cooldown path inconsistent across lanes"
+    },
+    {
+      "id": "SCHWAB-EXIT-001",
+      "severity": "high",
+      "title": "Signal exit must cancel OCO before market sell"
+    },
+    {
+      "id": "SCHWAB-RESET-001",
+      "severity": "medium",
+      "title": "Schwab 038 framework reset to $2,400 still open"
+    }
+  ],
+  "costs": {
+    "period": "2026-06 (estimate)",
+    "aws": {
+      "s3_storage_usd": 2.5,
+      "cloudfront_usd": 4.0,
+      "data_transfer_usd": 1.2,
+      "lambda_usd": 0.0,
+      "total_usd": 7.7
+    },
+    "broker_fees": {
+      "alpaca_commission_usd": 0.0,
+      "schwab_commission_usd": 0.0,
+      "regulatory_note": "REG/TAF/CAT netted in trader realized P/L feeds"
+    },
+    "infra_note": "Marginal vs existing AWS footprint; VM paper host separate"
+  }
+}

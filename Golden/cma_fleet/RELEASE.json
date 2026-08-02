@@ -1,0 +1,32 @@
+{
+  "engine": "cma_fleet",
+  "version": "038=1.0.5;418=1.0.5;871=1.0.12;ops=2.7.165",
+  "updated_utc": "2026-08-02T22:23:33Z",
+  "ken_approved": true,
+  "source_root": "C:\\Users\\devuk\\OneDrive\\Coding Projects\\Strategy_Trader",
+  "files": {
+    "schwab_038_bar_engine.py": "27d8bbf17212c081a3e65dc673ab86c5771fddb01425df20187275e34d638779",
+    "schwab_418_bar_engine.py": "b37f6312dad028f94ac7a663443ba4b2bd156f038a58ca1f69f747d77ae14cbb",
+    "alpaca_bar_engine.py": "8d100860dfba79ea6905f8db411b8f67a15c6d1ad9b68301487cc90a4a864453",
+    "Scripts/run_schwab_trader_038.py": "a15289cd384eaaa883306582f21ca0de227a73a7e3a4b74ef395694c0710c832",
+    "Scripts/run_schwab_trader_418.py": "6641b9d4b14acdcf0c85c9310369dc107cdb667a9bae30a088fc91d2d1d5abc6",
+    "Scripts/run_alpaca_bar_live_trader.py": "83ae702dc9985e640f9a1f5a627682305044caead08eb4d6c8f1bab352d655be",
+    "Scripts/trader_ops_monitor_publish.py": "41419745bab1113ed2474790da8fa4d48e5bab78cd1fe8f92f3dd927af567b37",
+    "Dashboard/trader-ops-monitor.html": "d3de04218a6d662cc1f2423654f85a6b112e0cf74e257b977b84867f34e4435e",
+    "Dashboard/schwab-038-ema9-live-dashboard.html": "606a5ab35bbe55826cc03ba7a4e109789cb97dec838d17a6d530558262e7287d",
+    "Dashboard/schwab-ema9-live-dashboard.html": "04d3221f258fec0ea46ae92fa001843b408a10d7d161e650e9b389e173d2d6ac",
+    "Dashboard/alpaca-arc-live-dashboard.html": "a4a74dbd0dae04aa2c5e05542276b05225f70e6a7eb0a56edc018861aa35bbf2",
+    "Config/symbols_watchlist_038_bar.json": "f8e4bd67268e541ca83a4b55cf2e1bd3e191a8deeadd6ae93a8f29600e9bdc87",
+    "Config/symbols_watchlist_bar_10.json": "f8e4bd67268e541ca83a4b55cf2e1bd3e191a8deeadd6ae93a8f29600e9bdc87",
+    "Config/symbols_watchlist_bar_paper.json": "f8e4bd67268e541ca83a4b55cf2e1bd3e191a8deeadd6ae93a8f29600e9bdc87",
+    "Config/schwab_038_bar.json": "373d6d6bd533ca366dbe30c45afa00a3556665d0e0e5544c52aa39aa874c23f3",
+    "Config/schwab_418_bar.json": "ecf778cbb3dde8d156674e3ae3d7b51c969e49d914ccb873a4d87c620e3216a0",
+    "Config/alpaca_bar_live.json": "51c1b0b37595e3984ea7d914c00be541c1b607e91abdba1bfe2723cd769ba119",
+    "Scripts/schwab_418_dashboard_publish.py": "70fecc7d5e805a9616761b812fdffeeb2ddddf57a2458f3d36951801cf00dabe",
+    "Live_Schwab_Trader_038_EMA9.py": "106cb52ed0ba71dc598f95cf93eabd96db6e72955c6a1d63665cd8f009f5bfba",
+    "Live_Schwab_Trader_418_EMA9.py": "2f9a82fd83d4f471fb67e6c02b06c3f26c5a02441697dacab8a75cc0931fd452",
+    "Live_Alpaca_Trader_EMA9.py": "eba24b75fcb068a51ce3ce7eec62f82c5d6543a762a1888413064b878504d217",
+    "shared_bar_cache.py": "27b7b551084fd7fdb3558b61b36dc316141f73b8ee060f320984862df80ae0f3",
+    "Config/trader_ops_monitor_config.json": "2e03df88f23a02d562da4b427b721a651f960a65452da914a11c7f84d067e7c4"
+  }
+}

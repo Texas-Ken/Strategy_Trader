@@ -1,0 +1,11 @@
+{
+  "engine": "ops_monitor",
+  "version": "2.7.165",
+  "updated_utc": "2026-08-02T22:23:15Z",
+  "ken_approved": true,
+  "source_root": "C:\\Users\\devuk\\OneDrive\\Coding Projects\\Strategy_Trader",
+  "files": {
+    "Dashboard/trader-ops-monitor.html": "d3de04218a6d662cc1f2423654f85a6b112e0cf74e257b977b84867f34e4435e",
+    "Scripts/trader_ops_monitor_publish.py": "41419745bab1113ed2474790da8fa4d48e5bab78cd1fe8f92f3dd927af567b37"
+  }
+}
