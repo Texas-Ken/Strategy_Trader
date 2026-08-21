@@ -1,8 +1,8 @@
 {
   "version": 2,
   "slots": 12,
-  "description": "Alpaca lane — Green+Blue+Yellow blend (top 3 shorts + 9 longs). Schwab uses symbols_watchlist.json.",
-  "activity_include": [],
+  "description": "Jun20 backtest top — AMC, BB, ABSI, CTOS, BTDR, APPS, BIRD, BFLY, HYLN, SAN, POET, MARA.",
+  "activity_include": ["PCT"],
   "profile_defaults": {
     "pattern": "value_zone",
     "zone_mode": "prior_close",
@@ -12,125 +12,22 @@
     "tags": []
   },
   "symbols": [
+    { "symbol": "AMC", "weight": 5, "label": "AMC Entertainment", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest"] } },
+    { "symbol": "BB", "weight": 5, "label": "BlackBerry", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest", "dual-side"] } },
+    { "symbol": "ABSI", "weight": 5, "label": "Absci", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest"] } },
+    { "symbol": "CTOS", "weight": 5, "label": "Custom Truck One Source", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest", "dual-side"] } },
+    { "symbol": "BTDR", "weight": 5, "label": "Bitdeer Technologies", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest"] } },
+    { "symbol": "APPS", "weight": 5, "label": "Digital Turbine", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest", "dual-side"] } },
+    { "symbol": "BIRD", "weight": 5, "label": "Smartbird", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest", "dual-side"] } },
+    { "symbol": "BFLY", "weight": 5, "label": "Butterfly Network", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest", "dual-side"] } },
+    { "symbol": "HYLN", "weight": 5, "label": "Hyliion Holdings", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["june20-backtest"] } },
+    { "symbol": "SAN", "weight": 5, "label": "Banco Santander", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": [] } },
+    { "symbol": "POET", "weight": 5, "label": "POET Technologies", "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": ["proven-live"] } },
     {
-      "symbol": "BIRD",
+      "symbol": "MARA",
       "weight": 5,
-      "label": "Allbirds",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-short", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "PTON",
-      "weight": 5,
-      "label": "Peloton Interactive",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-short", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "CHPT",
-      "weight": 5,
-      "label": "ChargePoint Holdings",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-short", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "HIMS",
-      "weight": 5,
-      "label": "Hims & Hers Health",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "TWAV",
-      "weight": 5,
-      "label": "TWave",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "sub-2-watch"]
-      }
-    },
-    {
-      "symbol": "MRAM",
-      "weight": 5,
-      "label": "Everspin Technologies",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "DKNG",
-      "weight": 5,
-      "label": "DraftKings",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "LASE",
-      "weight": 5,
-      "label": "Laser Photonics",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long"]
-      }
-    },
-    {
-      "symbol": "LYFT",
-      "weight": 5,
-      "label": "Lyft",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "HOOD",
-      "weight": 5,
-      "label": "Robinhood Markets",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "U",
-      "weight": 5,
-      "label": "Unity Software",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
-    },
-    {
-      "symbol": "AFRM",
-      "weight": 5,
-      "label": "Affirm Holdings",
-      "profile": {
-        "zone_mode": "prior_close",
-        "zone_pct": 0.015,
-        "tags": ["blend-long", "backtest-top"]
-      }
+      "label": "MARA Holdings",
+      "profile": { "zone_mode": "prior_close", "zone_pct": 0.015, "tags": [] }
     }
   ]
 }

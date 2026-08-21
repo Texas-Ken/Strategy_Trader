@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "slots": 4,
+  "bar_max_symbols": 4,
+  "description": "418 CMA agent book 2026-08-16: CLSK HTZ JOBY EOSE (418-rules screen Aug 3-14; zero overlap with Ken 038/871 book)",
+  "symbols": [
+    { "symbol": "CLSK", "rank": 1, "label": "CleanSpark" },
+    { "symbol": "HTZ", "rank": 2, "label": "Hertz Global Holdings" },
+    { "symbol": "JOBY", "rank": 3, "label": "Joby Aviation" },
+    { "symbol": "EOSE", "rank": 4, "label": "Eos Energy Enterprises" }
+  ]
+}

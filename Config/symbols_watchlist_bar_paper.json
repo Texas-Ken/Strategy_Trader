@@ -1,48 +1,12 @@
 {
   "version": 1,
-  "slots": 8,
-  "bar_max_symbols": 8,
-  "description": "CMA top8 Ken 2026-08-01: PLTR SOFI ACHR HIMS IONQ RGTI WULF CLSK (quote/spread filter; longs paused)",
+  "slots": 4,
+  "bar_max_symbols": 4,
+  "description": "Ken 2026-08-20: Paper BAR mirrors live book (CLSK HTZ JOBY EOSE)",
   "symbols": [
-    {
-      "symbol": "PLTR",
-      "rank": 1,
-      "label": "Palantir Technologies"
-    },
-    {
-      "symbol": "SOFI",
-      "rank": 2,
-      "label": "SoFi Technologies"
-    },
-    {
-      "symbol": "ACHR",
-      "rank": 3,
-      "label": "Archer Aviation"
-    },
-    {
-      "symbol": "HIMS",
-      "rank": 4,
-      "label": "Hims & Hers Health"
-    },
-    {
-      "symbol": "IONQ",
-      "rank": 5,
-      "label": "IonQ"
-    },
-    {
-      "symbol": "RGTI",
-      "rank": 6,
-      "label": "Rigetti Computing"
-    },
-    {
-      "symbol": "WULF",
-      "rank": 7,
-      "label": "TeraWulf"
-    },
-    {
-      "symbol": "CLSK",
-      "rank": 8,
-      "label": "CleanSpark"
-    }
+    { "symbol": "CLSK", "rank": 1, "label": "CleanSpark" },
+    { "symbol": "HTZ", "rank": 2, "label": "Hertz Global Holdings" },
+    { "symbol": "JOBY", "rank": 3, "label": "Joby Aviation" },
+    { "symbol": "EOSE", "rank": 4, "label": "Eos Energy Enterprises" }
   ]
 }

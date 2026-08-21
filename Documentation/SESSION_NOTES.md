@@ -1,3 +1,331 @@
+## 2026-08-21 (00:20) — Ken: live framework caps $300 / $600 / $25
+- All live CMA (038/418/871): Maximum Order **$300**, Max Open Trade Value **$600**, Max Daily Balance Loss **$25**.
+- `cma_lane_defaults` **1.5.1** `apply_live_framework_caps`. Paper Control unchanged (5×).
+- Release: `Documentation/RELEASE_2026-08-21_live_framework_caps_300_600_25.md`
+
+## 2026-08-20 (19:10) — Ken: Paper Control live-align @ 5×
+- Paper Control = live 871/418 strategy (MA8_90, CLSK HTZ JOBY EOSE, spike ON) at **5× 418 size**.
+- Caps: Maximum Order **$4500**, target **$2250**, trip **$7.50**, TP **$11.25**, daily **$375**, max_open 1.
+- `cma_lane_defaults` **1.5.0** `apply_paper_live_align_5x`. Release: `RELEASE_2026-08-20_paper_live_align_5x.md`.
+
+## 2026-08-20 (19:05) — Ken: deploy ops/038/871 dashboards + Schwab refresh
+- Deployed CDN: ops **2.7.211**, 038 **1.0.62**, 871 **1.0.54** (CLSK HTZ JOBY EOSE book fallbacks).
+- Fleet stopped for OAuth; `launch_schwab_token_refresh.py` opened — Ken completes browser → TOKEN OK → restart.
+
+## 2026-08-20 (18:30) — Ken: 038/871 emulate 418 @ 2× qty
+- Live 038 + 871 → same symbols/pattern/spike as 418 (CLSK HTZ JOBY EOSE, MA8_90, spike 1.5) at **2× share count** (~60 sh / $3 trip / $0.05 room).
+- `cma_lane_defaults` **1.4.0** `apply_038_871_418_emulate_2x`; configs/watchlists/runners; 038 dashboard 1.0.60; 871 1.0.52; ops books 2.7.208.
+- 038 remains long-only; sibling exposure with 418 on same names.
+- Release: `Documentation/RELEASE_2026-08-20_038_871_emulate_418_2x.md`
+- **Next:** Ken restart 038+871 to load; deploy only if Ken says deploy.
+
+## 2026-08-20 (10:24) — Ken: complete missing `coerce_schwab_oauth_error`
+- Live `schwab_execution` called a helper that was never defined in `schwab_data` → ImportError on get_account throw (418 once 09:58 CT).
+- Fix: `schwab_data` **1.0.18** adds `coerce_schwab_oauth_error` (token → `SchwabTokenNeedsReauth`; else passthrough). Paper parity same.
+- Release: `Documentation/RELEASE_2026-08-20_coerce_schwab_oauth_error.md`
+- Restart 038/418 (Ken) to load module in running processes.
+
+## 2026-08-20 (09:16) — Ken: 038 not auto-started at 9:15
+- 418/871 scheduled OK at 8:15 CT (9:15 ET). 038 task `StrategyTrader_ScheduledSchwabStart` still ran **retired** `run_schwab_trader_038_ema9.cmd` and exited **1**. Ken started 038 manually ~10:13 ET.
+- Fix: reinstalled task → `run_schwab_trader_038.cmd schedule` (same pattern as 418). Next run Fri 8:15 CT.
+- Release: `Documentation/RELEASE_2026-08-20_038_schedule_bar_runner.md`
+
+## 2026-08-19 (09:14) — Ken: 038 shortcut should clear stale old state itself
+- Root cause: stale `.schwab_038_trader.lock` blocked desktop start even with `schwab_038_process_guard.py check` = no engine.
+- Fix: `Scripts/bar_desktop_launch.py` now runs 038 stale-state cleanup before spawn; `Scripts/schwab_038_instance_lock.py` now verifies a real 038 engine exists before trusting a live PID from the lock file.
+- Result: next Schwab 038 CMA desktop launch clears orphan shell/lock state automatically instead of stopping on a dead lock.
+- Release: `Documentation/RELEASE_2026-08-19_038_shortcut_stale_lock_recovery.md`
+
+## 2026-08-19 (09:35) — Ken approve: do not sell off fresh restart entry unless materially losing
+- Symptom: after the 10:27 ET restart, 038 entered MARA, then `stop_protection_monitor` saw no working stop/TP during the fresh bracket-settle window and started cancel/re-place churn.
+- Fix: `stop_protection_monitor.py` now skips naked restore during fresh entry-bracket settle unless UPL is already worse than the loss threshold; added regression coverage in `test_schwab_bar_loss_cap_skip.py`.
+- Result: fresh restart entries should not churn into immediate sell-side protection replacement while the original bracket is still settling.
+- Release: `Documentation/RELEASE_2026-08-19_038_shortcut_stale_lock_recovery.md`
+
+## 2026-08-17 — Ops CRITICAL for dead engine / Schwab 5xx (Ken)
+Publisher **2.7.130** / HTML **2.7.206**. Dead CMA = STOPPED. Failed messages count 5xx.
+Low stop no longer freezes the opening SL. Needs **deploy** + **restart 038 418 871**.
+
+## 2026-08-14 — Paper Control → 3× (Ken)
+- WQA matches live 871 3×: trip $1.50, notional $450/$900, TP $2.25, daily $75, arm $0.75.
+- `cma_lane_defaults` 1.3.1. Release: `RELEASE_2026-08-14_paper_control_3x.md`.
+- Schwab token refresh: fleet stopped (OAuth SOP); Ken completes browser in Refresh window → then restart fleet.
+
+## 2026-08-14 — Live CMA 3× size all lanes (Ken approve)
+- 038 / 418 / 871: trip $1.50, notional $450/$900, TP $2.25, daily $75; arm 038/871 $0.75, 418 $1.20.
+- `cma_lane_defaults` 1.3.0 `apply_cma_live_3x_size`. Paper Control stays Option B.
+- Release: `RELEASE_2026-08-14_live_cma_3x_size.md`.
+
+## 2026-08-14 — Paper Control parity harden 1–2 (Ken approve)
+- Strip stale risk env from Control `.cmd`; force max_open=3 + daily $25 (871 match); Option B size kept.
+- Restarted Paper Control only. Release: `RELEASE_2026-08-14_paper_control_parity_12.md`.
+
+## 2026-08-14 — Paper schedule → Control only (Ken)
+- Cause: `StrategyTrader_ScheduledPaperStart` still ran Lift (`run_alpaca_bar_paper_trader.cmd` → Lift) → REFUSE exit 3 after Lift retired.
+- Fix: schedule + install_trader_schedule.ps1 → `run_alpaca_bar_paper_control_trader.cmd`; legacy alias/lift `:schedule` start Control only.
+- Started Paper Control for today. Live 038/418/871 untouched.
+
+## 2026-08-13 — Paper WQA = 871 align + Option B; Lift retired (Ken)
+- Remove Lift from fleet; Control = sole WQA paper lane.
+- Strip PM gate + 10m green-exit; keep Option B size only ($1 / ~20 sh / $300–$500).
+- Health gate paper lane → Paper Control. Lift runner refuses unless PAPER_ALLOW_LIFT=1.
+- Release: `Documentation/RELEASE_2026-08-13_paper_wqa_871_align.md`
+
+## 2026-08-13 — Paper Control Option B size (Ken approved)
+- **Lane:** Paper Control (WQA / 871 sim) only. Live 871 + Paper Lift unchanged.
+- **Option B:** max loss **$1.00**, room **$0.05** → ~**20 sh**; target/max notional **$300/$500**; cap audit **−$1.00**; spike **OFF** (871 align). TP/arm/lock still $0.75/$0.25.
+- **Files:** `cma_lane_defaults.py` 1.1.2 (`apply_paper_control_option_b_size`), `Config/alpaca_bar_paper_b.json`, Control runner labels, `test_alpaca_arc_live.py`.
+- **Release:** `Documentation/RELEASE_2026-08-13_paper_control_option_b.md`
+- **Apply:** restart Paper Control only.
+
+## 2026-08-10 - Schwab entry-bracket settle (Ken approved)
+- CLSK 418: fill OCO then bar_loss_cap double-place → oversold; stop filled −$0.50.
+- Fix: arm 30s settle after OCO placed; skip duplicate bar_loss_cap; soft oversold keep legs.
+- Paper+Live: schwab_ratchet / bar_entry_fill / 038+418 engines. Restart 038+418 to load.
+
+## 2026-08-10 - Ops Reject tip stale Aug-7 ABEV/HTZ (Ken)
+- Symptom: Reject messages = 3 (ABEV SELL×2, HTZ BUY) from 2026-08-07 while ops session is 2026-08-10.
+- Root: UI `orderStatusHits` merged lane `recent_orders` REJECTED with no session_date_et filter; sticky Map kept them. Publisher day file already 0 for today.
+- Fix: Ops HTML **2.7.191** — filter hits to session ET, clear sticky on day roll, ignore wrong-session `ops-session-rejects.json`.
+- **DEPLOY** HTML VERIFIED CDN **v2.7.191** (inv `IAVR6B7LGVE7NZHJ8K96LFJNVH`). JSON/rejects md5 race vs live publish — ignore. Hard-refresh ops board.
+
+## 2026-08-09 - CMA books 038/871 8-sym + 418 5-sym (Ken)
+- 038/871: BTG PTON GRAB NIO EOSE RGTI HTZ SNAP (SNAP = agent 8th).
+- 418: VALE MARA JOBY ACHR CLSK (screen Aug 3-7).
+- Watchlists + paper Lift/Control; Ops 2.7.189; dash 038 1.0.58 / 871 1.0.50 / 418 1.2.42 / paper 1.0.31.
+- Restart 038/418/871 (+ Paper if used) via Desktop shortcuts so engines reload books.
+
+## 2026-08-07 - 871 fresh-quote stop clamp (Ken option B)
+- alpaca_ratchet: pull live bid/ask before stop replace + recovery; re-clamp so stop_vs_price rejects drop.
+- Needs 871 restart to load.
+
+## 2026-08-07 - Paper green time exit after 10m (Ken)
+- Paper Lift/Control only: after 600s, market-exit if UPL > $0.01; at/under $0.01 or red = leave alone.
+- Live 038/418/871 unchanged. position_protection_engine v1.6.0. Needs Paper restart to load.
+
+## 2026-08-07 - Ops Session trades Name blank for new symbols (Ken)
+- Root: TRADE_SYMBOL_NAMES / BAR_SYMBOL_LABELS hardcoded; HTZ missing; client Name ignored feed when map miss.
+- Fix: prefer ops/feed symbol_name; add HTZ; publish syncs TRADE_SYMBOL_NAMES + LIKELI_BOOKS from watchlists; refuse embed into empty HTML.
+- Ops HTML 2.7.187 — needs deploy.
+
+## 2026-08-07 - Fleet GRAB to HTZ + 871 GRAB upper 3.69 (Ken)
+- 038/871/418 watchlists: GRAB replaced with HTZ; 418 note updated.
+- 871 open GRAB: take_profit / live OCO upper set to $3.69 (SL $3.63); GRAB day-range too tight for Package C TP.
+- Fleet restart 038/418/871 so HTZ scans; Paper left running.
+
+## 2026-08-07 - API key-age warn once red phrase only (Ken)
+- config_loader get_key_rotation_alert once-per-process; banner prints API KEY ROTATION normally; only phrase 'API keys are N days old' in red (not full red block).
+
+## 2026-08-07 - Schwab token refresh overwrite not delete (Ken)
+- --force OAuth writes staging then os.replace onto Trading/schwab_token.json (no delete-first gap).
+
+## 2026-08-07 - Schwab token refresh = one simple cmd (Ken)
+- Only path: Trading/schwab_token.json. Use Strategy_Trader/schwab_auth_live.cmd (plain window).
+- Live open_schwab_token_refresh.cmd just calls that. Fail if file missing after OAuth.
+
+## 2026-08-07 - Paper dual Lift+Control on shared acct (Ken option B)
+- Mutex default allow both; PAPER_FORCE_EXCLUSIVE=1 restores stop-sibling.
+- Accept wash/qty risk on same Alpaca paper account until 2nd paper keys.
+
+## 2026-08-07 - Paper Control schedule: stop Lift then start (Ken)
+- Shared-acct mutex no longer exit-3 refuse; stops sibling so scheduled Control can start.
+
+## 2026-08-06 - Likelihood approach_score engine (Ken option C)
+- Engines publish approach_score (MA |gap|/price + closing velocity); Ops 2.7.186 uses it.
+- Caps &lt;70 until fire bar; held=IN unchanged. Needs trader restart + Ops deploy.
+
+## 2026-08-06 - Paper Lift/Control = Package C clones (Ken)
+- Lift→038 / Control→871 via cma_lane_defaults; arm $0.25/2s; L+S; TP $0.75; spread $0.20; BE green 0.
+- Shared paper acct mutex: one Paper lane at a time (PAPER_ALLOW_DUAL=1 override only).
+
+## 2026-08-06 - Option C no pre-arm BE raise (Ken)
+- CMA: raise toward BE / ratchet only after Package C arm ($0.25 / 418 $0.40).
+- Initial −$0.50 stop held until armed (IONZ/GRAB noise BE stops).
+- position_protection_engine v1.5.0; CMA_BE_AFTER_GREEN_DOLLARS=0.
+
+## 2026-08-06 - BREAK ABEV naked force-TP after lock-block replace (Ken)
+- Cause: 871 partial-raise cancelled OCO; stop reject; recovery skipped under-entry; stop_monitor arm default \.01 force-sold.
+- Fix: keep working stop when mark blocks full lock (no OCO cancel); recovery may restore under entry; force-TP only if UPL >= \.25.
+
+## 2026-08-06 - Ops Low stop sticky + 871 partial lock parity (Ken)
+- Ops 2.7.185: Low prefers tighter working stop; membership paint refreshes Low/Upper (SNAP was stuck at entry SL).
+- 871 alpaca_ratchet: when full lock >= mark, raise partial under mark if > working (038 bid-cap parity).
+
+## 2026-08-06 - BREAK P/L since 8/03 field wrong (Ken)
+- BREAK: agent reported reset_metrics.realized_pl_fifo as Total P/L starting 8/03.
+- Truth is dashboard card / account.realized_pl_since_reset: 038 -0.19 / 418 +1.59 / 871 +0.97.
+
+## 2026-08-06 - BE after first green all CMA (Ken)
+- Peak +0.01 raises stop to BE; Package C arm 0.25 still ratchets above.
+- position_protection_engine v1.4 + CMA_BE_AFTER_GREEN_DOLLARS=0.01.
+
+## 2026-08-06 - Reject emit-at-source not harvest (Ken)
+- Protection naked/stop-fail writes schwab-reject-session; Ops tip v2.7.183-184 readable.
+
+## 2026-08-06 - Naked-stop recovery all CMA (Ken)
+- Cancel OCO then stop reject left naked; force-TP recovery on Alpaca+Schwab; fleet restart.
+
+## 2026-08-06 - Paper Lift/Control realign (Ken)
+- Lift=038 MA10_80 shorts OFF arm 0.40/5s; Control=871 MA9_80 Package C; Ops pills v2.7.181-182.
+
+## 2026-08-06 - Filled Paper mislabel 871 (Ken)
+- Ops 2.7.182: paper before alpaca in Broker label; drop stale client closed orphans.
+
+## 2026-08-05 - 038/871 book EOSE OPEN GRAB ABEV (Ken)
+- Dropped 4 worst; added EOSE OPEN GRAB ABEV; Ops likelihood/watch v2.7.179; company names v2.7.178.
+
+## 2026-08-05 - 418 week-profit 5-symbol book (Ken approved)
+- 418 book ACHR CLSK IONZ FFAI SNAP (later GRAB swap); agent-owned lane.
+
+## 2026-08-05 - Reject tip pin + 1 line/row (Ken)
+- Ops 2.7.176-177: click-pin list (hover scroll unusable); one line per reject row.
+
+## 2026-08-05 - Cap breach vs filled count (Ken)
+- Explained Filled N + cap breach flag; not the same as reject count.
+
+## 2026-08-05 - Total P/L starting 8/03 verified on dashboards (Ken)
+- Confirmed metrics_start 2026-08-03 on 038/418/871 feeds; UI card = realized_pl_since_reset.
+
+## 2026-08-04 - 038/871 +GRRR POET then GRRR->AMC (Ken)
+- Watch/ops/dash: +GRRR POET (v2.7.173); replace GRRR with AMC (v2.7.175).
+
+## 2026-08-04 - Filled soft-key keep same-day re-entries (Ken)
+- Ops 2.7.174: soft-key only pending vs broker; keep 038 WULF x2 same day.
+
+## 2026-08-04 - High reject messages investigate (Ken)
+- Spike in reject panel; led to tip readability + later emit-at-source work.
+
+## 2026-08-04 - Likelihood book sync 418 (Ken)
+- Ops 2.7.173: 418 likelihood/watch ACHR CLSK IONZ FFAI SNAP.
+
+## 2026-08-04 - Ops Recent changes process gap (Ken)
+- Fixes shipped without SESSION_NOTES headers -> Recent changes jumped 8/06 to 8/03.
+
+## 2026-08-03 — Ops filled doubles (Ken)
+- Bug: pending fill (quote mark) + broker trip kept separate keys → WULF/IONZ shown twice.
+- Ops **2.7.170**: soft-key merge `lane|sym|qty|side`; prefer broker over pending.
+- **DEPLOY** HTML VERIFIED CDN **v2.7.170** (inv `IBY1H45OZMEPG4VF7OQ0IYSO6G`). JSON POST md5 race vs live publish — ignore.
+
+## 2026-08-03 — 418 sibling-opposite skip (Ken approved)
+- 418 must not enter opposite side vs open 038/871 on same symbol (IONZ long/short conflict).
+- `cma_sibling_exposure.py` + gate in `schwab_418_bar_engine` → `BLOCKED_SIBLING_OPPOSITE`.
+- Env `SCHWAB_418_SIBLING_OPPOSITE_SKIP=1` (default on). Does not flatten existing 418 IONZ short.
+- Desktop restart **418 only**. Tests: `test_cma_sibling_exposure`.
+
+## 2026-08-03 — Lock-block force TP fix (Ken — WULF)
+- Bug: Schwab flattened armed winners when bid blocked exact lock **even if stop already ≥ entry** (WULF ~+$0.46 vs TP $0.75).
+- Fix: force TP only if working stop still **risk-side of entry** (or naked). BE+ → keep stop / wait TP.
+- `schwab_ratchet.evaluate_lock_blocked_exits` + `test_wulf_no_force_tp_when_working_stop_already_be`. 871 Alpaca already had this.
+- Desktop restart **038 + 418** (Schwab ratchet). Proposal: `Documentation/proposals/2026-08-03_lock_block_no_force_when_be.md`.
+
+## 2026-08-03 — Ownership: 418 agent / 038+871 Ken (Ken)
+- Standing: Ken decisions apply to **038/871 only**; agent owns **418**.
+- Arm/lock **$0.25** pinned on 038+871 runners; **418 forced back to $0.40**.
+- Wrong earlier: fleet restart of 418 for Ken’s arm change — corrected; Desktop restart **418 only**.
+- `ceo-governance.mdc` updated.
+
+## 2026-08-03 — CMA arm/lock $0.40 → $0.25 (Ken)
+- Intended **038/871** only (match Ops lock display). Proposal updated.
+- Trip $0.50 / daily $25 unchanged.
+
+## 2026-08-03 — 418 watchlist week-profit (Ken approved)
+- Drop **RGTI** (>$15 dead slot); book **ACHR CLSK IONZ FFAI SNAP**.
+- Package C unchanged (spike 1.5, $0.50, daily $25, max_open=1).
+- Proposal: `Documentation/proposals/2026-08-03_418_week_profit_plan.md` — APPROVED.
+- Desktop restart **418** only; paper+Live `symbols_watchlist_418_bar.json` + `schwab_418_bar.json` bar_max=5.
+
+## 2026-08-03 — Fix traders: engine stubs + reload (Ken)
+- `schwab_trader_engine.py`: add `et_today`, `flat_rule_active`, `account_equity` (ratchet still needed `et_today` after lot_for_symbol).
+- Desktop restart **038 · 418 · 871** (load engine + Ops python-only match). Paper left down.
+- Live CMA health OK (paper down → health exit 3).
+
+## 2026-08-03 — Ops missed dead 038 engine (Ken)
+- Ops stayed green while 038 python was dead → ghost FFAI open in Session trades.
+- **Cause:** `_match_process` counted `open_schwab_038_bar_trader.cmd` (marker `038_bar` in path) as RUNNING.
+- **Fix:** Ops publish matches `python`/`py` only; host-only → STOPPED + `console without engine`. Paper+Live Scripts synced. Test: `test_match_process_ignores_console_host_without_engine`.
+
+## 2026-08-03 — Ops stale FFAI open (Ken)
+- Broker stop-filled FFAI 12:09 ET; Ops still showed open — **038 engine dead** (console without engine), feed frozen ~10:59 CT.
+- Desktop restart 038 → feed clear; activity BUY $5.425 / SELL stop $5.36.
+- **Root cause:** `schwab_ratchet` import `lot_for_symbol` / `is_engine_managed_symbol` missing from Live `schwab_trader_engine.py` → intrabar poll failed after entry.
+- **Fix:** added both helpers (lots[] + stops{} fallback); synced paper; Desktop restart **038** — CDN `positions=[]`, FFAI BUY $5.425 + SELL $5.36.
+
+## 2026-08-03 — Spread cap $0.20 on 038/871 (Ken)
+- `MAX_SPREAD_DOLLARS` **0.08→0.20** on 038 + 871 (cmd + runners). **418 stays $0.08**.
+- Risk: more wide-spread names can enter (e.g. FCUV); same $25 daily / spike / $20 price cap.
+- Desktop restart **038 + 871** to load.
+
+## 2026-08-03 — Ops likelihood ↔ dash gauge parity (Ken)
+- SNAP looked hot on Ops (~70) while 871 gauge ~1/3: Ops used ma_gap approach; dash uses MA+/TIME/SIG.
+- Ops **2.7.169**: same thirds as lane dashboards; gap hint capped &lt; Fire without MA+.
+
+## 2026-08-03 — ENTRY_MAX_PRICE $20 on 038/871 (Ken)
+- Package C default stays **$15** (418 unchanged).
+- Override: `ENTRY_MAX_PRICE=20` in `run_schwab_trader_038.py` + `run_alpaca_bar_live_trader.py` (Live+paper).
+- Risk: more names tradeable (e.g. FCUV/RGTI ~$15–16); same $25 daily / $0.50 stop / spike / spread.
+- **Desktop restart 038 + 871** to load.
+
+## 2026-08-03 — Likelihood ↔ dashboard alignment (Ken)
+- Root: `run_schwab_trader_418.cmd` pinned `SCHWAB_418_WATCHLIST=bar_10` (beat Python setdefault); Ops scored flat 8×3.
+- Fix: cmd → `symbols_watchlist_418_bar.json`; runner **forces** watchlist env; Desktop restart 418 → feed **ACHR/CLSK/RGTI**.
+- Ops **2.7.168** per-lane books + OOB grey (CDN version verified).
+
+## 2026-08-03 — SOFI->IONZ on 038/871 (Ken)
+- Drop **SOFI** (>$15 Package C max); add **IONZ** on 038 + 871 + paper.
+- **418 unchanged** (ACHR/RGTI/CLSK — SOFI was not on 418).
+- **CDN:** Ops **2.7.167** · paper **1.0.28** · 038 **1.0.54** · 871 **1.0.46** (fleet POST health fails=0).
+- Tests: `test_alpaca_arc_live` 23 · `test_arc_strategy_contract` 26.
+- Desktop restart **038** + **871** (+ Paper if running) to load IONZ in feeds.
+
+## 2026-08-03 — Ops likelihood book → current CMA (Ken)
+- Root cause of all-zero Likelihood: hardcoded NUWE/NWL/… while feeds use SOFI/ACHR/…
+- Ops HTML **2.7.166**: `LIKELI_SYMBOLS` = SOFI ACHR RGTI WULF CLSK FCUV FFAI SNAP + name map.
+- **DEPLOY** `trader-ops-monitor` SUCCESS — CDN **v2.7.166** verified; inv `ICB2DZTKDKEOZZQJ1VRUIFDR5`.
+
+## 2026-08-03 — POST deploy check all dashboards (Ken)
+- CDN banner == `DASHBOARD_VERSION` (hard refresh): 418 **1.2.40**, 038 **1.0.53**, 871 **1.0.45**, paper **1.0.27**; no stale LONG-ONLY.
+- `py Scripts/dashboard_version_health.py --fleet --cdn` → fails=0 (md5 may differ CRLF; versions gate).
+- `deploy.py` now runs version health **PRE** (local) and **POST** (`--cdn`) on `bar-fleet-dashboards`.
+
+## 2026-08-03 — DEPLOY bar-fleet dashboards (Ken)
+- CDN VERIFIED: 418 **1.2.39**, 038 **1.0.52**, 871 **1.0.44** (Total P/L tip 8/3 + live watchlist fallbacks).
+- Invalidation `IETYFAAV98XHYARO6WQKJ37TNI` Completed. Tests: dashboard_account 41, alpaca_arc 23, arc_contract 26.
+
+## 2026-08-03 — Paper BAR watchlist = live CMA symbols (Ken)
+- `symbols_watchlist_bar_paper.json` → SOFI ACHR RGTI WULF CLSK FCUV FFAI SNAP (same as 038/871; covers 418 subset).
+- Dropped PLTR/HIMS/IONQ. Paper + Live Config synced.
+
+## 2026-08-03 — CMA Total P/L start → 8/3 (Ken)
+- Feeds were stuck on **7/27** (`METRICS_START_RAW` import freeze + tip text).
+- Fix: publish uses `metrics_start_raw()`; runners force `*_METRICS_START_ET=2026-08-03`; state patched; tip **Since 8/3**.
+- HTML: 418 **1.2.38**, 038 **1.0.51**, 871 **1.0.43**. Feeds verified reset_date **2026-08-03**.
+- **Deploy** needed for CDN tip text (Ken).
+
+## 2026-08-03 — 418 longs ON for profitable week (agent-owned)
+- Ken: shorts-only pause was recommended unclearly; agent owns 418 P/L this week.
+- Evidence: Jul 27–31 research BT on ACHR/RGTI/CLSK — shorts lost more than longs.
+- **418:** `BAR_ALLOW_LONGS=1` (L+S); keep Package C risk (max_open=1, spike, <$15, TP $0.75 / SL $0.50, daily $25).
+- Desktop restart 418 done.
+
+## 2026-08-03 — 038/871 longs ON (Ken)
+- Override Package C shorts-only on **038** and **871**: `BAR_ALLOW_LONGS=1`.
+- **418 unchanged** (shorts-only).
+- Files: `Scripts/run_schwab_trader_038.py`, `Scripts/run_alpaca_bar_live_trader.py` (Live + paper).
+- Desktop restart 038 + Alpaca BAR Live required.
+
+## 2026-08-03 — 038/871 watchlist swap (Ken)
+- Drop **PLTR, HIMS, IONQ**; add **FCUV, FFAI, SNAP**.
+- Book: SOFI ACHR RGTI WULF CLSK FCUV FFAI SNAP.
+- Files: `symbols_watchlist_038_bar.json`, `symbols_watchlist_bar_10.json` (paper + Live). **418 unchanged** (ACHR/RGTI/CLSK).
+- Desktop restart **038** and **Alpaca BAR Live (871)** to load.
+
+## 2026-08-03 — 418 owned watchlist ACHR/RGTI/CLSK (Ken approved)
+- Ken: agent owns 418; Ken owns 038/871 changes.
+- New `Config/symbols_watchlist_418_bar.json` (under $15 only). 418 no longer shares `bar_10` with 871.
+- Files: `watchlist_bar.symbols_418_bar`, `run_schwab_trader_418.py`, publish/engine paths, `schwab_418_bar.json` bar_max_symbols=3.
+- Proposal: `Documentation/proposals/2026-08-03_418_owned_watchlist.md`.
+- **Desktop restart Schwab 418 BAR only** to load. 038/871 untouched.
+
 ## 2026-08-02 — Golden loss-prevention CMA + Ops (Ken)
 - `Golden/ops_monitor` → **v2.7.165** (HTML + publish); verify PASS.
 - New `Golden/cma_fleet` — 23 files: 038/418/871 engines, runners, dashboards, watchlists, Ops.

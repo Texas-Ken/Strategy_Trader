@@ -164,6 +164,19 @@ def main() -> int:
     from cma_lane_defaults import apply_cma_strategy_defaults
 
     apply_cma_strategy_defaults(daily_loss_dollars="25")
+    os.environ["SCHWAB_038_METRICS_START_ET"] = "2026-08-03"
+    # Ken 2026-08-20: emulate 418 strategy (longs ON; CASH still blocks shorts).
+    os.environ["BAR_ALLOW_LONGS"] = "1"
+    os.environ["SCHWAB_038_BAR_ALLOW_LONGS"] = "1"
+    # 418 topology (overridden again by apply_038_871_418_emulate_2x).
+    os.environ["ENTRY_MAX_PRICE"] = "15"
+    os.environ["MAX_SPREAD_DOLLARS"] = "0.08"
+    os.environ["ENTRY_SPREAD_GATE"] = "1"
+    os.environ["SCHWAB_PROFIT_ARM_DOLLARS"] = "0.40"
+    os.environ["SCHWAB_PROFIT_LOCK_DOLLARS"] = "0.40"
+    os.environ["ENTRY_SPIKE_FILTER"] = "1"
+    os.environ["ENTRY_SPIKE_MIN_REL_RANGE"] = "1.5"
+    os.environ["ENTRY_SPIKE_MIN_RVOL"] = "1.5"
     if args.execute:
         from cma_lane_defaults import apply_schwab_cma_execute
 
@@ -174,9 +187,24 @@ def main() -> int:
             account_suffix="038",
             engine_module="schwab_038_bar_engine",
             quote_lane="038_ema9",
-            max_open=3,
-            allow_shorts=True,  # Ken 2026-08-02: Package C on all traders
+            max_open=1,
+            allow_shorts=False,  # CASH 038 — long-only (broker rejects shorts)
         )
+        os.environ["BAR_ALLOW_LONGS"] = "1"
+        os.environ["SCHWAB_038_BAR_ALLOW_LONGS"] = "1"
+        os.environ["SCHWAB_038_BAR_ALLOW_SHORTS"] = "0"
+        os.environ["ENTRY_MAX_PRICE"] = "15"
+        os.environ["MAX_SPREAD_DOLLARS"] = "0.08"
+        os.environ["ENTRY_SPREAD_GATE"] = "1"
+        os.environ["SCHWAB_PROFIT_ARM_DOLLARS"] = "0.40"
+        os.environ["SCHWAB_PROFIT_LOCK_DOLLARS"] = "0.40"
+        os.environ["ENTRY_SPIKE_FILTER"] = "1"
+        os.environ["ENTRY_SPIKE_MIN_REL_RANGE"] = "1.5"
+        os.environ["ENTRY_SPIKE_MIN_RVOL"] = "1.5"
+    # Ken 2026-08-20: 418 strategy + symbols at 2× 418 quantity.
+    from cma_lane_defaults import apply_038_871_418_emulate_2x
+
+    apply_038_871_418_emulate_2x(lane="038")
     from schwab_038_instance_lock import acquire as acquire_038_lock  # noqa: E402
     from schwab_038_instance_lock import release as release_038_lock  # noqa: E402
 
@@ -294,7 +322,10 @@ def main() -> int:
                 out = run_once(settings, dry_run=dry_run, state_path=state_path)
                 _log_cycle_footer(out)
             except Exception as exc:
-                from schwab_runner_oauth import handle_cycle_oauth_failure
+                from schwab_runner_oauth import (
+                    handle_cycle_broker_retry,
+                    handle_cycle_oauth_failure,
+                )
 
                 if handle_cycle_oauth_failure(
                     exc, settings=settings, logger_name="run_schwab_trader_038",
@@ -302,6 +333,13 @@ def main() -> int:
                 ):
                     if not args.loop:
                         return 0
+                elif handle_cycle_broker_retry(
+                    exc,
+                    logger_name="run_schwab_trader_038",
+                    lane_label="Schwab 038 CMA",
+                ):
+                    if not args.loop:
+                        return 1
                 else:
                     logging.exception("cycle failed: %s", exc)
                     if not args.loop:

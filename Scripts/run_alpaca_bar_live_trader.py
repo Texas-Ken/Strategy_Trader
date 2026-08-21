@@ -112,8 +112,8 @@ def main() -> int:
         config_file="alpaca_bar_live.json",
         state_filename="alpaca_bar_live_state.json",
         lane_label="alpaca-bar-live",
-        allow_shorts=True,  # Ken 2026-08-02: Package C on all traders
-        max_open=3,
+        allow_shorts=True,  # Ken 2026-08-20: L+S like 418
+        max_open=1,
         daily_loss_dollars="25",
         framework_base="1021.54",
         metrics_start_et="2026-08-03",
@@ -122,6 +122,22 @@ def main() -> int:
         trading_env="live",
         settings_dir=ROOT.parent / "Trading" / "live",
     )
+    # Ken 2026-08-20: emulate 418 strategy (before 2× size helper re-asserts knobs).
+    os.environ["ALPACA_BAR_METRICS_START_ET"] = "2026-08-03"
+    os.environ["BAR_ALLOW_LONGS"] = "1"
+    os.environ["ALPACA_BAR_ALLOW_LONGS"] = "1"
+    os.environ["ENTRY_MAX_PRICE"] = "15"
+    os.environ["MAX_SPREAD_DOLLARS"] = "0.08"
+    os.environ["ENTRY_SPREAD_GATE"] = "1"
+    os.environ["ALPACA_PROFIT_ARM_DOLLARS"] = "0.40"
+    os.environ["ALPACA_PROFIT_LOCK_DOLLARS"] = "0.40"
+    os.environ["ENTRY_SPIKE_FILTER"] = "1"
+    os.environ["ENTRY_SPIKE_MIN_REL_RANGE"] = "1.5"
+    os.environ["ENTRY_SPIKE_MIN_RVOL"] = "1.5"
+    # Ken 2026-08-20: 418 strategy + symbols at 2× 418 quantity.
+    from cma_lane_defaults import apply_038_871_418_emulate_2x
+
+    apply_038_871_418_emulate_2x(lane="871")
     if args.execute:
         os.environ["ALPACA_EXECUTION_ENABLED"] = "1"
 
@@ -129,6 +145,7 @@ def main() -> int:
     from alpaca_bar_engine import (
         LOOP_SLEEP_SEC,
         _publish_alpaca_bar_dashboard,
+        closed_publish_due,
         fetch_account_context,
         log_startup_status,
         market_closed_heartbeat,
@@ -200,7 +217,8 @@ def main() -> int:
                         "Market closed — idle until 9:35 AM ET / 8:35 AM CT "
                         "(banner pulse every ~120s; q to stop)"
                     )
-                _publish_alpaca_bar_dashboard(quiet=True)
+                if closed_publish_due():
+                    _publish_alpaca_bar_dashboard(quiet=True)
                 _sleep_interruptible(sleep_sec, heartbeat_fn=market_closed_heartbeat)
                 continue
 

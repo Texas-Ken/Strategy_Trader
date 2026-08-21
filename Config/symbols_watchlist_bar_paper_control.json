@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "slots": 4,
+  "bar_max_symbols": 4,
+  "description": "Ken 2026-08-20: Paper Control mirrors live 871/418 book (CLSK HTZ JOBY EOSE) at 5x size",
+  "symbols": [
+    { "symbol": "CLSK", "rank": 1, "label": "CleanSpark" },
+    { "symbol": "HTZ", "rank": 2, "label": "Hertz Global Holdings" },
+    { "symbol": "JOBY", "rank": 3, "label": "Joby Aviation" },
+    { "symbol": "EOSE", "rank": 4, "label": "Eos Energy Enterprises" }
+  ]
+}
